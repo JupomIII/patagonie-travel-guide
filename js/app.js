@@ -14,6 +14,8 @@
   const ROMAIN = ['', 'I', 'II', 'III'];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+  // Téléphone / tablette tactile : un doigt fait défiler la page, deux doigts déplacent la carte.
+  const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
 
   /* ---------- 2. Catégories de lieux (couleur, libellé, pictogramme) ---------- */
   const svg = inner => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
@@ -52,17 +54,41 @@
 
   const state = { day: 'all', place: null, cats: new Set(CAT_ORDER), touched: false, readDay: null, mapReady: false };
 
-  // Verrouille le défilement de la page (fiche, galerie, menu). La largeur de la barre de
-  // défilement est compensée pour éviter tout recadrage de la mise en page.
+  // Verrouille le défilement de la page (fiche, galerie, menu). Le corps passe en position
+  // fixe (fiable sur iOS) et la position de lecture est mémorisée puis restituée.
+  let lockY = 0;
+  function jumpTo(y) {
+    const root = document.documentElement;
+    const prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    void root.offsetHeight; // applique le style avant le saut (sinon le défilement doux CSS reprend la main)
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = prev;
+  }
   function lockScroll(on) {
+    const locked = document.body.classList.contains('is-locked');
     if (on) {
-      const sw = window.innerWidth - document.documentElement.clientWidth;
-      document.body.style.paddingRight = sw > 0 ? sw + 'px' : '';
+      if (locked) return;
+      lockY = window.scrollY;
+      document.body.style.top = '-' + lockY + 'px';
       document.body.classList.add('is-locked');
     } else {
+      if (!locked) return;
       document.body.classList.remove('is-locked');
-      document.body.style.paddingRight = '';
+      document.body.style.top = '';
+      jumpTo(lockY);
     }
+  }
+  // Saut direct au-delà de 2,5 écrans, défilement doux en dessous.
+  // Un saut laisse la barre supérieure visible : sur mobile, on réserve toujours sa hauteur
+  // (60 px) pour que le titre visé ne passe pas dessous.
+  function scrollToTarget(el, fixedOffset) {
+    if (!el) return;
+    const raw = Math.max(0, el.getBoundingClientRect().top + window.scrollY);
+    const offset = fixedOffset != null ? fixedOffset : (isMobile() ? 68 : (parseFloat(getComputedStyle(el).scrollMarginTop) || 84));
+    const y = Math.max(0, raw - offset);
+    if (Math.abs(y - window.scrollY) > window.innerHeight * 2.5) jumpTo(y);
+    else window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
   /* ---------- 4. Images ---------- */
@@ -80,25 +106,41 @@
   const topbar = $('#topbar');
   const menuBtn = $('#menuBtn');
   const menuOverlay = $('#menuOverlay');
+  let menuReturnFocus = null;
   function setMenu(open) {
     menuOverlay.hidden = !open;
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     menuBtn.textContent = open ? 'Fermer' : 'Menu';
-    lockScroll(open);
+    if (topbar) topbar.classList.toggle('is-menu-open', open);
+    if (open) {
+      menuReturnFocus = document.activeElement;
+      lockScroll(true);
+      const first = $('a', menuOverlay);
+      if (first) first.focus({ preventScroll: true });
+    } else {
+      lockScroll(false);
+      const back = menuReturnFocus && document.contains(menuReturnFocus) ? menuReturnFocus : menuBtn;
+      menuReturnFocus = null;
+      if (back) back.focus({ preventScroll: true });
+    }
     if (topbar) topbar.classList.toggle('is-solid', open || window.scrollY > window.innerHeight * 0.65);
   }
   menuBtn.addEventListener('click', () => setMenu(menuOverlay.hidden));
   $$('a', menuOverlay).forEach(a => a.addEventListener('click', () => setMenu(false)));
+  // Liens d'ancre de l'en-tête et du menu : saut direct sur longue distance.
+  function onAnchorClick(ev) {
+    const a = ev.currentTarget;
+    const el = document.getElementById(a.getAttribute('href').slice(1));
+    if (!el) return;
+    ev.preventDefault();
+    if (!menuOverlay.hidden) setMenu(false);
+    scrollToTarget(el);
+    if (window.history && history.replaceState) history.replaceState(null, '', '#' + el.id);
+  }
 
-  let lastY = window.scrollY;
+  // La barre reste toujours visible : « Carte » et « Menu » sont accessibles partout.
   function onScroll() {
-    if (menuOverlay.hidden) {
-      const solid = window.scrollY > window.innerHeight * 0.65;
-      topbar.classList.toggle('is-solid', solid);
-      if (solid && window.scrollY > lastY + 6 && window.scrollY > 500) topbar.classList.add('is-hidden');
-      else if (window.scrollY < lastY - 4 || window.scrollY < 500) topbar.classList.remove('is-hidden');
-    }
-    lastY = window.scrollY;
+    if (menuOverlay.hidden) topbar.classList.toggle('is-solid', window.scrollY > window.innerHeight * 0.65);
   }
   window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -191,21 +233,15 @@
 
   /* ---------- 10. Carte ---------- */
   const mapEl = $('#map');
-  let map = null, markers = {}, legs = [], homeBounds = null, tileOsm = null, tileTopo = null, fondActif = 'osm';
+  let map = null, markers = {}, legs = [], homeBounds = null;
 
   function initMap() {
-    map = L.map(mapEl, { zoomControl: false, scrollWheelZoom: false, minZoom: 4, maxZoom: 16, zoomSnap: 1, worldCopyJump: false });
+    map = L.map(mapEl, { zoomControl: false, scrollWheelZoom: false, dragging: !isTouch(), tap: true, minZoom: 4, maxZoom: 16, zoomSnap: 1, worldCopyJump: false });
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-    // Deux fonds libres et sans cle : OpenStreetMap (adouci par CSS pour rester éditorial)
-    // et OpenTopoMap (courbes de niveau, utile en montagne).
-    tileOsm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // Fond libre et sans clé : OpenStreetMap, adouci par CSS pour rester éditorial.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19
-    });
-    tileTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)', subdomains: 'abc', maxZoom: 17
-    });
-    tileOsm.addTo(map);
-    mapEl.dataset.fond = 'osm';
+    }).addTo(map);
 
     // Tracé indicatif : halo + ligne, colorés par étape ; pointillés pour bateau et marche.
     TRACE.forEach(leg => {
@@ -228,7 +264,8 @@
     LIEUX.forEach(p => {
       const cat = CATS[primaryCat(p)] || CATS.site;
       const bonus = isBonus(p);
-      const size = isMobile() ? 26 : 30;
+      // Zone tactile de 44 px autour d'une pastille de 30 px.
+      const size = 44;
       const icon = L.divIcon({
         className: 'mk' + (bonus ? ' mk--bonus' : ''),
         html: '<span class="mk__pin" style="--c:' + (bonus ? '#9a6512' : cat.color) + '">' + cat.icon + '</span>',
@@ -250,6 +287,27 @@
     map.on('click focus', () => map.scrollWheelZoom.enable());
     mapEl.addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
     mapEl.addEventListener('blur', () => map.scrollWheelZoom.disable(), true);
+  }
+
+  // La carte (Leaflet, les tuiles et les 63 marqueurs) ne se charge qu'à l'approche de sa
+  // section : rien de tout cela ne pèse sur le premier affichage du téléphone.
+  let mapStarted = false, mapLoading = false;
+  function ensureMap() {
+    if (mapStarted || mapLoading) return;
+    if (typeof L === 'undefined') {
+      mapLoading = true;
+      const s = document.createElement('script');
+      s.src = 'vendor/leaflet/leaflet.js';
+      s.onload = () => { mapLoading = false; ensureMap(); };
+      s.onerror = () => { mapLoading = false; mapEl.innerHTML = '<p style="padding:24px">La carte n\'a pas pu être chargée.</p>'; };
+      document.head.appendChild(s);
+      return;
+    }
+    mapStarted = true;
+    initMap();
+    highlightDay(state.day);
+    if (state.place && byId[state.place]) flyToPlace(byId[state.place], 11.5);
+    else if (state.day !== 'all' && jourByN[state.day]) fitPlaces(jourByN[state.day].lieux);
   }
 
   const stripDays = $('#stripDays');
@@ -296,6 +354,12 @@
     const num = n === 'all' ? 'all' : Number(n);
     $$('.chip--jour', stripDays).forEach(c => c.classList.toggle('is-active', num !== 'all' && Number(c.dataset.jour) === num));
     $$('.chip--all').forEach(c => c.classList.toggle('is-active', num === 'all'));
+    // Amène la pastille du jour actif au centre de la bande défilante.
+    const activeChip = num === 'all' ? null : $('.chip--jour.is-active', stripDays);
+    if (activeChip && stripDays.scrollTo) {
+      const target = activeChip.offsetLeft - stripDays.clientWidth / 2 + activeChip.offsetWidth / 2;
+      stripDays.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
     const ids = num === 'all' ? null : (jourByN[num] ? jourByN[num].lieux : []);
     $$('.jour').forEach(a => a.classList.toggle('is-current', num !== 'all' && Number(a.dataset.jour) === num));
 
@@ -322,20 +386,20 @@
     state.touched = true;
     const num = n === 'all' ? 'all' : Number(n);
     if (state.place && opts.closeCard !== false) closeFiche();
+    ensureMap();
     highlightDay(num);
     if (!map) return;
     if (num === 'all') fitHome();
     else if (jourByN[num]) fitPlaces(jourByN[num].lieux);
   }
 
-  // Clic sur une pastille de jour ou sur "Tout le voyage".
+  // Clic sur une pastille de jour ou sur "Tout le voyage" (qui recentre aussi la carte).
   $('#mapbox').addEventListener('click', ev => {
     const chip = ev.target.closest('.chip');
-    if (chip) { selectDay(chip.dataset.jour); return; }
+    if (chip) selectDay(chip.dataset.jour);
   });
-  $('#mapReset').addEventListener('click', () => selectDay('all'));
 
-  // Légende : filtres par catégorie, fond de carte, repli.
+  // Légende : filtres par catégorie et repli.
   legendList.addEventListener('click', ev => {
     const btn = ev.target.closest('.lg');
     if (!btn) return;
@@ -351,15 +415,6 @@
     legendToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     legend.dataset.open = open ? 'true' : 'false';
   });
-  $$('.legend__fond button').forEach(b => b.addEventListener('click', () => {
-    if (!map || b.dataset.fond === fondActif) return;
-    $$('.legend__fond button').forEach(x => x.classList.toggle('is-active', x === b));
-    const next = b.dataset.fond === 'topo' ? tileTopo : tileOsm;
-    const prev = fondActif === 'topo' ? tileTopo : tileOsm;
-    map.removeLayer(prev); next.addTo(map);
-    fondActif = b.dataset.fond;
-    mapEl.dataset.fond = fondActif;
-  }));
 
   /* ---------- 11. Fiche lieu ---------- */
   const fiche = $('#fiche');
@@ -424,18 +479,14 @@
           '<dt>Coordonnées</dt><dd>' + coordText(p) + '</dd>' +
           '<dt>Région</dt><dd>' + esc(p.region) + '</dd>' +
           '<dt>Pays</dt><dd>' + esc(p.pays) + '</dd>' +
-          '<dt>Jours</dt><dd>' + p.jours.map(n => 'J' + n).join(' · ') + '</dd>' +
         '</dl>' +
+        // Seul chemin vers un jour depuis la fiche : les puces ci-dessous, tout de suite après les faits.
+        '<h4 class="fiche__h">Dans l\'itinéraire</h4>' +
+        '<div class="fiche__jours">' + jours + '</div>' +
         '<p class="fiche__resume">' + esc(p.resume) + '</p>' +
         '<h4 class="fiche__h">Particularités</h4>' +
         '<ul class="fiche__list">' + (p.faits || []).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
         wikiBlock(p) +
-        '<h4 class="fiche__h">Dans l\'itinéraire</h4>' +
-        '<div class="fiche__jours">' + jours + '</div>' +
-        '<div class="fiche__actions">' +
-          '<button type="button" class="btn btn--ink btn--sm" data-fiche-action="recenter">Recentrer sur le lieu</button>' +
-          '<button type="button" class="btn btn--line btn--sm" data-fiche-action="jour">Aller au jour dans l\'itinéraire</button>' +
-        '</div>' +
         '<p class="fiche__foot">Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">Wikimedia Commons</a> — ' + esc(c.auteur || '') + ', ' + esc(c.licence || '') + '.' + (srcNote ? ' ' + esc(srcNote) : '') + '</p>' +
       '</div>';
     fiche.dataset.lieu = p.id;
@@ -446,6 +497,7 @@
     opts = opts || {};
     const p = byId[id];
     if (!p) return;
+    ensureMap();
     lastFocused = document.activeElement;
     state.place = id;
     renderFiche(p);
@@ -481,18 +533,6 @@
 
   fiche.addEventListener('click', ev => {
     if (ev.target.closest('.fiche__close')) { closeFiche(); return; }
-    const act = ev.target.closest('[data-fiche-action]');
-    if (act) {
-      const p = byId[state.place];
-      if (!p) return;
-      if (act.dataset.ficheAction === 'recenter') { flyToPlace(p, 12.5); }
-      else {
-        const day = state.day !== 'all' ? state.day : p.jours[0];
-        closeFiche();
-        goToJour(day);
-      }
-      return;
-    }
     const jb = ev.target.closest('[data-gojour]');
     if (jb) {
       const n = Number(jb.dataset.gojour);
@@ -507,7 +547,7 @@
     if (!el) return;
     if (map && jourByN[n]) highlightDay(n);
     state.touched = true;
-    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    scrollToTarget(el, isMobile() ? null : 84);
     el.classList.add('is-flash');
     window.setTimeout(() => el.classList.remove('is-flash'), 1600);
   }
@@ -527,16 +567,18 @@
     let day = p.jours[0];
     if (state.day !== 'all' && p.jours.indexOf(Number(state.day)) > -1) day = Number(state.day);
     state.touched = true;
+    ensureMap();
     highlightDay(day);
     scrollToMap();
-    window.setTimeout(() => openPlace(id, { noFocus: true }), reduceMotion ? 10 : 560);
+    window.setTimeout(() => openPlace(id, { noFocus: true }), reduceMotion ? 10 : 80);
   }
-  // Amène la carte (et non le titre de la section) en haut de l'écran.
-  // Saut direct : un défilement fluide sur plusieurs milliers de pixels serait interrompu
-  // par l'ouverture de la fiche (verrouillage du défilement sur mobile).
+  // Amène la carte (et non le titre de la section) en haut de l'écran, sans animation :
+  // un défilement fluide sur plusieurs milliers de pixels serait interrompu par l'ouverture de la fiche.
   function scrollToMap() {
-    const y = mapbox.getBoundingClientRect().top + window.scrollY - (isMobile() ? 10 : 78);
-    window.scrollTo(0, Math.max(y, 0));
+    // Sur mobile, la barre supérieure (60 px) reste visible après un saut : on laisse la place
+    // à la bande des jours pour qu'elle ne passe pas dessous.
+    const y = mapbox.getBoundingClientRect().top + window.scrollY - (isMobile() ? 68 : 78);
+    jumpTo(y);
   }
 
   /* ---------- 12. Jour en cours de lecture : repère discret sur sa pastille ---------- */
@@ -568,7 +610,10 @@
     galIndex = (i + galItems.length) % galItems.length;
     const p = galItems[galIndex];
     const c = p.credit || {};
-    lbImg.src = 'assets/img/' + p.image.fichier;
+    const base = 'assets/img/';
+    lbImg.srcset = base + p.image.fichierS + ' 800w, ' + base + p.image.fichier + ' 1600w';
+    lbImg.sizes = '100vw';
+    lbImg.src = base + p.image.fichier;
     lbImg.alt = p.nom + ' — ' + (p.soustitre || '');
     lbCap.innerHTML = '<strong>' + esc(p.nom) + '</strong>' + esc(p.soustitre || '') + '<br>Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">' + esc(c.auteur || '') + '</a>, ' + esc(c.licence || '') + ' · Wikimedia Commons';
     lbCount.textContent = (galIndex + 1) + ' / ' + galItems.length;
@@ -583,6 +628,7 @@
   function lbClose() {
     lightbox.hidden = true;
     lockScroll(false);
+    lbImg.removeAttribute('srcset');
     lbImg.src = '';
     if (lbReturn && document.contains(lbReturn)) lbReturn.focus();
   }
@@ -593,13 +639,50 @@
   $('#lbClose').addEventListener('click', lbClose);
   $('#lbPrev').addEventListener('click', () => lbShow(galIndex - 1));
   $('#lbNext').addEventListener('click', () => lbShow(galIndex + 1));
-  lightbox.addEventListener('click', ev => { if (ev.target === lightbox) lbClose(); });
+  let lbSwipeAt = 0;
+  lightbox.addEventListener('click', ev => {
+    if (ev.target === lightbox && Date.now() - lbSwipeAt > 400) lbClose();
+  });
+
+  // Gestes tactiles dans la visionneuse : glisser à gauche/droite change de photo,
+  // glisser vers le bas ferme.
+  let lbTouch = null;
+  lightbox.addEventListener('touchstart', ev => {
+    if (ev.touches.length !== 1 || ev.target.closest('a, button')) { lbTouch = null; return; }
+    lbTouch = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  lightbox.addEventListener('touchend', ev => {
+    if (!lbTouch || !ev.changedTouches || !ev.changedTouches.length) return;
+    const t = ev.changedTouches[0];
+    const dx = t.clientX - lbTouch.x, dy = t.clientY - lbTouch.y, dt = Date.now() - lbTouch.t;
+    lbTouch = null;
+    if (dt > 1200) return;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { lbSwipeAt = Date.now(); lbShow(galIndex + (dx < 0 ? 1 : -1)); return; }
+    if (dy > 80 && Math.abs(dy) > Math.abs(dx) * 1.3) { lbSwipeAt = Date.now(); lbClose(); }
+  }, { passive: true });
 
   document.addEventListener('keydown', ev => {
     if (!lightbox.hidden) {
+      if (ev.key === 'Tab') {
+        const f = $$('button, a[href]', lightbox).filter(el => el.offsetParent !== null);
+        if (f.length) {
+          const i = f.indexOf(document.activeElement);
+          if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+          else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
+        }
+        return;
+      }
       if (ev.key === 'Escape') lbClose();
       else if (ev.key === 'ArrowLeft') lbShow(galIndex - 1);
       else if (ev.key === 'ArrowRight') lbShow(galIndex + 1);
+      return;
+    }
+    if (ev.key === 'Tab' && !menuOverlay.hidden) {
+      // Le nom du site, « Carte » et « Menu » restent accessibles au-dessus du menu.
+      const f = [$('.brand'), $('.topbar__carte'), menuBtn].concat($$('a', menuOverlay)).filter(Boolean);
+      const i = f.indexOf(document.activeElement);
+      if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
       return;
     }
     if (ev.key === 'Escape') {
@@ -663,7 +746,7 @@
       '<p><b>Roadbook.</b> Toutes les dates, étapes, distances, horaires, prix, coordonnées GPS, bivouacs et contacts viennent du roadbook « Patagonie en truck camper » de Martin Pomerleau (courriel du 21 décembre 2026). Les descriptions éditoriales les reprennent sans les modifier. Les bonus optionnels et options sont signalés par un losange pointillé et la mention « Bonus optionnel » ou « Option ».</p>' +
       '<p><b>Wikipédia &amp; Wikidata.</b> ' + withWiki.length + ' lieux sont associés à un article Wikipédia (francophone en priorité, hispanophone sinon) dont les coordonnées ont été vérifiées par l\'API pour le même lieu. Les extraits sont repris sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>, avec un lien vers l\'article original dans chaque fiche. Wikidata fournit l\'identification des entités (QID) et quelques coordonnées manquantes.</p>' +
       '<p><b>Photos.</b> Toutes les photos sont des photographies réelles sous licence libre provenant de Wikimedia Commons, retéléchargées et converties en WebP dans <code>assets/img/</code>. Aucune image n\'est générée par IA. Chaque photo est créditée (auteur, licence, page Commons) dans sa fiche, dans la galerie et ci-dessous.</p>' +
-      '<p><b>Carte.</b> Leaflet 1.9.4 (vendorisé). Fonds : OpenStreetMap (© OpenStreetMap contributors, ODbL) et OpenTopoMap (CC-BY-SA). Le tracé routier indicatif a été calculé une fois avec OSRM à partir des points réels du roadbook, puis figé dans <code>data/trace.js</code> ; traversiers et randonnées sont figurés en pointillés.</p>' +
+      '<p><b>Carte.</b> Leaflet 1.9.4 (vendorisé). Fond : OpenStreetMap (© OpenStreetMap contributors, ODbL). Le tracé routier indicatif a été calculé une fois avec OSRM à partir des points réels du roadbook, puis figé dans <code>data/trace.js</code> ; traversiers et randonnées sont figurés en pointillés.</p>' +
       '<details><summary>Crédits photo (' + (withImg.length + (HERO ? 1 : 0)) + ')</summary><ul>' +
       (HERO ? '<li><b>' + esc(HERO.legende) + '</b> — ' + esc(HERO.credit.auteur) + ', ' + esc(HERO.credit.licence) + ' · <a href="' + esc(HERO.credit.page) + '" target="_blank" rel="noopener">Commons</a></li>' : '') +
       withImg.map(p => '<li><b>' + esc(p.nom) + '</b> — ' + esc(p.credit.auteur) + ', ' + esc(p.credit.licence) + ' · <a href="' + esc(p.credit.page) + '" target="_blank" rel="noopener">Commons</a></li>').join('') +
@@ -707,9 +790,14 @@
 
   /* ---------- 15. Démarrage ---------- */
   function start() {
-    if (typeof L !== 'undefined') initMap();
-    else mapEl.innerHTML = '<p style="padding:24px">La carte n\'a pas pu être chargée (Leaflet absent).</p>';
+    if ('IntersectionObserver' in window) {
+      const mapObs = new IntersectionObserver(entries => {
+        if (entries.some(en => en.isIntersecting)) { mapObs.disconnect(); ensureMap(); }
+      }, { rootMargin: '700px 0px' });
+      mapObs.observe(mapEl);
+    } else ensureMap();
     observeReveals();
+    $$('a[href^="#"]').forEach(a => a.addEventListener('click', onAnchorClick));
     onScroll();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

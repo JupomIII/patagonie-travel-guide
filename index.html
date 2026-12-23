@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Patagonie en truck camper — Carnet de route, 19 jours de Santiago à Punta Arenas</title>
   <meta name="description" content="Carnet de voyage éditorial : 19 jours, ~4 710 km, du 24 décembre 2026 au 11 janvier 2027, de Santiago à Punta Arenas en truck camper. Carte interactive, itinéraire jour par jour, photos et informations pratiques.">
   <meta name="theme-color" content="#1c1a17">
@@ -30,17 +30,18 @@
         <a href="#galerie">Galerie</a>
         <a href="#pratique">Pratique</a>
       </nav>
-      <button class="topbar__menu" id="menuBtn" aria-expanded="false" aria-controls="menuOverlay">Menu</button>
+      <div class="topbar__actions">
+        <a class="topbar__carte" href="#carte">Carte</a>
+        <button class="topbar__menu" id="menuBtn" aria-expanded="false" aria-controls="menuOverlay">Menu</button>
+      </div>
     </div>
   </header>
 
   <div class="menu" id="menuOverlay" hidden>
     <nav aria-label="Menu">
-      <a href="#accueil"><span>01</span>Accueil</a>
-      <a href="#itineraire"><span>02</span>Itinéraire</a>
-      <a href="#carte"><span>03</span>Carte interactive</a>
-      <a href="#galerie"><span>04</span>Galerie</a>
-      <a href="#pratique"><span>05</span>Pratique &amp; crédits</a>
+      <a href="#itineraire"><span>01</span>Itinéraire</a>
+      <a href="#galerie"><span>02</span>Galerie</a>
+      <a href="#pratique"><span>03</span>Pratique</a>
     </nav>
     <p class="menu__foot">Santiago → Punta Arenas · 24 décembre 2026 – 11 janvier 2027</p>
   </div>
@@ -68,7 +69,6 @@
         <div><dt>Lieux</dt><dd id="statLieux">63</dd></div>
       </dl>
       <p class="hero__credit" id="heroCredit"></p>
-      <a class="hero__cue" href="#intro" aria-label="Descendre vers l'introduction"><span></span></a>
     </section>
 
     <!-- ============ INTRODUCTION ============ -->
@@ -132,19 +132,12 @@
             <div class="legend__body" id="legendBody">
               <ul id="legendList"></ul>
               <p class="legend__hint"><span class="lg-icon lg-icon--bonus" aria-hidden="true"></span>Losange pointillé : bonus optionnel ou option « si souhaité »</p>
-              <div class="legend__fond" role="group" aria-label="Fond de carte">
-                <span>Fond :</span>
-                <button type="button" class="is-active" data-fond="osm">OpenStreetMap</button>
-                <button type="button" data-fond="topo">Relief</button>
-              </div>
             </div>
           </div>
 
-          <button class="maptool maptool--reset" id="mapReset" type="button" title="Recentrer sur tout le voyage">Recentrer</button>
-
           <aside class="fiche" id="fiche" aria-label="Fiche du lieu" aria-hidden="true"></aside>
         </div>
-        <p class="mapbox__note">Tracé indicatif : itinéraires routiers calculés entre les points réels du roadbook, traversiers et randonnées en pointillés. Les coordonnées absentes du roadbook (quelques bonus et belvédères) viennent d'OpenStreetMap, de Wikidata ou de Wikipédia ; chaque fiche le précise.</p>
+        <p class="mapbox__note">Tracé indicatif : itinéraires routiers calculés entre les points réels du roadbook, traversiers et randonnées en pointillés. Les coordonnées absentes du roadbook (quelques bonus et belvédères) viennent d'OpenStreetMap, de Wikidata ou de Wikipédia ; chaque fiche le précise.<span class="note-touch">Sur téléphone, un doigt fait défiler la page ; deux doigts déplacent et zooment la carte. Les boutons + et − restent disponibles.</span></p>
       </div>
     </section>
 
@@ -177,7 +170,7 @@
     <div class="wrap footer__inner">
       <p class="footer__brand">Patagonie <em>en truck camper</em></p>
       <p class="footer__meta">Santiago → Punta Arenas · 24 décembre 2026 – 11 janvier 2027 · 19 jours · ~4 710 km</p>
-      <p class="footer__legal">Roadbook : Martin Pomerleau (21 décembre 2026). Textes Wikipédia sous licence CC BY-SA 4.0. Photos : Wikimedia Commons (voir crédits dans la section Pratique). Données cartographiques : © OpenStreetMap contributors (ODbL), relief © OpenTopoMap (CC-BY-SA). Carte : Leaflet.</p>
+      <p class="footer__legal">Roadbook : Martin Pomerleau (21 décembre 2026). Textes Wikipédia sous licence CC BY-SA 4.0. Photos : Wikimedia Commons (voir crédits dans la section Pratique). Données cartographiques : © OpenStreetMap contributors (ODbL). Carte : Leaflet.</p>
     </div>
   </footer>
 
@@ -193,7 +186,7 @@
     <p class="lightbox__count" id="lbCount"></p>
   </div>
 
-  <script src="vendor/leaflet/leaflet.js"></script>
+  <!-- Leaflet (vendor/leaflet/leaflet.js) est chargé par js/app.js à l'approche de la carte -->
   <script src="data/lieux.js"></script>
   <script src="data/jours.js"></script>
   <script src="data/trace.js"></script>

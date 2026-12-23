@@ -28,17 +28,25 @@ Ouvrir `index.html` par double-clic fonctionne aussi (protocole `file://`), mais
 | **Accueil** | Photo d'ouverture (Fitz Roy au crépuscule), titre, dates, chiffres clés, accès direct à la carte et à l'itinéraire. |
 | **Introduction** | Trois cartes d'étape (photos, dates, résumé) et chiffres du voyage calculés depuis les données. |
 | **Itinéraire** | Les 3 étapes et les 19 jours dans l'ordre : date, destination, texte, photo, activités, bivouac, bonus/options/alertes, distance et temps vers l'étape suivante, puces de lieux cliquables. |
-| **Carte interactive** | Leaflet + OpenStreetMap (fond « Relief » OpenTopoMap en option). 63 marqueurs répartis en 10 catégories + losange pour les bonus/options, légende cliquable (filtre par catégorie), tracé indicatif routier / traversiers / randonnées, pastilles J1–J19. Fiche détaillée au clic : panneau latéral sur ordinateur, plein écran sur mobile. |
+| **Carte** | Leaflet + OpenStreetMap. 63 marqueurs répartis en 10 catégories + losange pour les bonus/options, légende cliquable (filtre par catégorie), tracé indicatif routier / traversiers / randonnées, pastilles J1–J19 et « Tout le voyage » (qui recentre la carte). Fiche détaillée au clic : panneau latéral sur ordinateur, plein écran sur mobile. |
 | **Galerie** | Mosaïque de 18 photos réelles, visionneuse plein écran (clavier ← → Échap), légendes et crédits. |
 | **Pratique** | Réservations, checklist pré-départ cochable (mémorisée dans le navigateur), bonus optionnels et options séparés du programme, contacts et urgences cliquables, sources et crédits complets. |
 | **Pied de page** | Rappel du voyage, licences et attributions. |
+
+### Navigation (un seul chemin principal)
+
+- **Barre supérieure, toujours visible** : le nom du site (retour à l'accueil), puis **Itinéraire**, **Carte**, **Galerie**, **Pratique** (sur téléphone : **Carte**, puis **Menu**).
+- **Accueil** : deux boutons, « Explorer la carte » et « Lire l'itinéraire ».
+- **Carte** : la bande **Tout le voyage / J1…J19** choisit le jour ; un marqueur ouvre sa fiche ; « Tout le voyage » ramène à l'ensemble du trajet.
+- **Fiche** : la croix referme et rend la carte ; les puces **« Dans l'itinéraire »** (juste sous les coordonnées) amènent au jour.
+- **Menu (téléphone)** : seulement les trois destinations absentes de la barre : Itinéraire, Galerie, Pratique.
 
 ### Synchronisation carte ↔ itinéraire
 
 - Pastille **J1…J19** (ou « Tout le voyage ») → la carte zoome sur les lieux du jour, les autres marqueurs et tronçons s'estompent, le jour correspondant est encadré dans l'itinéraire.
 - **Marqueur** → la fiche s'ouvre, la carte se centre sur le lieu (décalée pour laisser la place au panneau sur ordinateur), la pastille du jour et le jour dans l'itinéraire sont mis en évidence.
 - **Puce de lieu** dans un jour, ou bouton « Voir sur la carte » d'un bonus → la page va à la carte, le jour est sélectionné et la fiche s'ouvre.
-- Boutons dans la fiche : **« Recentrer sur le lieu »** et **« Aller au jour dans l'itinéraire »**.
+- **Puce de jour** dans la fiche → referme la fiche et amène au jour dans l'itinéraire.
 - Le jour en cours de lecture dans l'itinéraire est signalé par un liseré sur sa pastille (sans changer la sélection).
 
 ## Arborescence
@@ -63,7 +71,7 @@ patagonie-travel-guide/            (= dossier de ce projet)
 │   └── fonts/                     Fraunces et Inter (sous-ensemble latin, woff2, auto-hébergées)
 ├── vendor/
 │   └── leaflet/                   Leaflet 1.9.4 (JS, CSS, images) — aucune dépendance CDN
-├── captures/                      captures d'écran de contrôle (ordinateur 1440 px et mobile 390 px)
+├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/ pour la passe mobile)
 └── tools/                         scripts de construction des données (facultatifs, Python 3)
     ├── build_content.py           Wikipédia + Wikidata + photos Commons → data/lieux.js
     ├── build_trace.py             OSRM → data/trace.js
@@ -119,7 +127,7 @@ Le site n'appelle **aucun service externe** pour les textes ou les photos : tout
 - **Wikipédia** (API `fr.wikipedia.org` et `es.wikipedia.org`) : 33 lieux associés à un article (24 francophones, 9 hispanophones). Extraits sous licence **CC BY-SA 4.0** ; chaque fiche affiche l'extrait, un lien vers l'article et l'attribution. La liste complète est dans « Pratique → Sources & crédits ».
 - **Wikidata** : identification des entités (QID) et coordonnées de 4 lieux (Cerro Ferrier, Cascada Río Paine, Phare San Isidro, El Bolsón).
 - **Wikimedia Commons** : 62 photos de fiches + la photo d'ouverture (63 crédits), sous licences libres (CC BY, CC BY-SA, domaine public…). Auteur, licence et page du fichier sont enregistrés dans `data/lieux.js` (`credit`) et affichés dans chaque fiche, dans la galerie et dans « Pratique → Sources & crédits ». Aucune image générée par IA.
-- **OpenStreetMap** (© OpenStreetMap contributors, ODbL) : coordonnées de 11 belvédères, sentiers ou bonus absents du roadbook, et fond de carte principal. **OpenTopoMap** (CC-BY-SA) : fond « Relief » optionnel.
+- **OpenStreetMap** (© OpenStreetMap contributors, ODbL) : coordonnées de 11 belvédères, sentiers ou bonus absents du roadbook, et fond de carte.
 - **OSRM** (serveur de démonstration du projet OSRM) : calcul unique des tracés routiers indicatifs entre les points réels du roadbook, figés dans `data/trace.js`.
 - **Leaflet 1.9.4** (BSD-2-Clause), vendorisé dans `vendor/leaflet/`.
 - **Polices** : Fraunces (Undercase Type, SIL OFL 1.1) et Inter (Rasmus Andersson, SIL OFL 1.1), sous-ensembles latins auto-hébergés.
@@ -131,15 +139,43 @@ Les textes éditoriaux des fiches (résumés, particularités) reformulent les i
 Vérifié dans un navigateur automatisé (Chromium) sur le serveur statique local, en **1440 px** et en **390 px** :
 
 - aucune erreur JavaScript ni erreur console ;
-- 63 marqueurs et 26 tronçons de tracé rendus, tuiles OpenStreetMap et OpenTopoMap chargées ;
-- fiches : ouverture au clic d'un marqueur, contenu (coordonnées, région, pays, jours, particularités, bloc Wikipédia, crédits), boutons « Recentrer sur le lieu » et « Aller au jour dans l'itinéraire » ;
+- 63 marqueurs et 26 tronçons de tracé rendus, tuiles OpenStreetMap chargées ;
+- fiches : ouverture au clic d'un marqueur, contenu (coordonnées, région, pays, jours, particularités, bloc Wikipédia, crédits), puce de jour « Dans l'itinéraire » ;
 - synchronisation dans les deux sens : pastille J1–J19 → carte + itinéraire ; marqueur → jour encadré + pastille ; puce de lieu de l'itinéraire ou bouton d'un bonus → carte + fiche ; retour à la carte à la fermeture ;
 - galerie : ouverture, navigation clavier (← → Échap), crédits ;
 - checklist : cases cochées et conservées dans `localStorage` ;
 - 82 images chargées, 0 cassée ; aucune image générée par IA ;
 - absence de débordement horizontal sur mobile (390 px).
 
-Contrôle visuel : captures dans [`captures/`](captures/) (accueil, introduction, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, timeline, galerie, visionneuse, menu).
+Contrôle visuel : captures dans [`captures/`](captures/) (accueil, introduction, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, timeline, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation).
+
+### Passe de finition mobile (23 décembre 2026)
+
+Refaite dans Chromium émulé en **390 × 844** et **360 × 740** (avec et sans émulation tactile) et en **844 × 390** (paysage) ; captures avant/après dans `captures/avant/` et `captures/apres/`.
+
+- **Lecture** : corps de texte 16–17 px sur mobile, crédits photo 12 px, légendes et libellés relevés (11,5–12 px), marges et interlignes ajustés, titres longs sur deux lignes sans débordement.
+- **Cibles tactiles** : pastilles de jour, puces de lieux, puces de jours de la fiche, légende, zoom de la carte, boutons Carte / Menu, cases de la checklist, liens de contact, résumés « Crédits » : toutes à 44 px minimum ; marqueurs de la carte : pastille de 30 px dans une zone tactile de 44 px. Les liens en plein texte (crédits, légendes) restent des liens de texte.
+- **Menu** : la barre supérieure reste au-dessus du menu (bouton « Fermer » visible), le focus va au premier lien, la tabulation boucle dans le menu, Échap et le bouton referment, le focus revient au bouton « Menu ».
+- **Carte** : chargée seulement à l'approche de la section (Leaflet, tuiles et 63 marqueurs en différé) ; hauteur 62 % de l'écran (`dvh`) ; un doigt fait défiler la page, deux doigts déplacent et zooment la carte (indiqué sous la carte sur écran tactile) ; zoom + / − et légende en 44 px ; la pastille du jour sélectionné se recentre dans la bande.
+- **Fiche plein écran** : verrouillage du défilement fiable (corps en position fixe, position restituée à la fermeture), fermeture 44 px toujours visible, boutons sur toute la largeur en 44 px, zones sûres respectées.
+- **Itinéraire** : saut direct au-delà de 2,5 écrans, défilement doux en dessous ; le jour visé arrive sous la barre (68 px) avec la barre visible et un surlignage bref ; après un saut depuis une puce de lieu, la carte est en haut de l'écran et la fiche s'ouvre.
+- **Visionneuse** : fond opaque, boutons 46–48 px, glisser à gauche/droite change de photo, glisser vers le bas ferme, retour du focus et de la position ; `srcset` 800/1600 px.
+- **Écran** : `viewport-fit=cover` et zones sûres (`env(safe-area-inset-*)`) pour la barre, le menu, la fiche, la légende et la visionneuse ; mode paysage téléphone compacté (accueil et carte).
+- **Performances** (réseau bridé 1,6 Mbit/s, 150 ms, processeur ×4) : premier chargement ~398 Ko en 15 requêtes, FCP ~1,2 s, `load` ~2,5 s ; Leaflet (147 Ko), les tuiles et les 63 marqueurs ne sont plus chargés au premier affichage ; images `loading="lazy"` + `decoding="async"`, polices auto-hébergées, `prefers-reduced-motion` respecté.
+- **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 844 × 390 (paysage), 63 marqueurs, 19 jours, 3 étapes, 33 articles Wikipédia, 62 photos de fiches + ouverture.
+
+### Passe de simplification de la navigation (23 décembre 2026)
+
+Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et en **1440 × 900** ; captures dans `captures/nav-avant/` et `captures/nav-apres/`.
+
+- **Barre supérieure toujours visible** (elle s'effaçait au défilement vers le bas) ; sur téléphone, elle porte un bouton **Carte** en plus de **Menu**.
+- **Menu téléphone** : 3 liens au lieu de 5 (Itinéraire, Galerie, Pratique). « Accueil » est le nom du site ; « Carte interactive » est le bouton **Carte** de la barre, accessible même menu ouvert.
+- **Carte** : bouton flottant « Recentrer » supprimé (la pastille « Tout le voyage » fait la même chose) ; réglage de fond OpenStreetMap / Relief supprimé (un seul fond).
+- **Fiche** : boutons « Recentrer sur le lieu » et « Aller au jour dans l'itinéraire » supprimés ; les puces « Dans l'itinéraire » sont remontées juste sous les coordonnées et restent le seul chemin vers le jour ; la ligne « Jours » des faits, qui les doublait, est retirée.
+- **Accueil** : la flèche de descente décorative est retirée (les deux boutons suffisent).
+- **Libellés** : « Carte interactive » et « Pratique & crédits » deviennent **Carte** et **Pratique**, comme dans la barre.
+- **Résultat** : Carte en 1 clic depuis n'importe où (avant : 2 à 3 sur téléphone, et il fallait remonter pour faire réapparaître la barre) ; jour précis en 1 geste sur la carte, en 2 clics depuis l'accueil sur téléphone (avant 3), en 1 clic depuis une fiche.
+- **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 1440, cibles 44 px, carte 62dvh, menu (focus piégé, Échap), visionneuse, 63 marqueurs, 19 jours, 3 étapes, 33 articles Wikipédia, 62 photos de fiches + ouverture, aucun bouton mort.
 
 Non vérifié : rendu sur un vrai téléphone Android et sur Safari/iOS ; comportement hors ligne complet ; performances réseau réelles sur mobile.
 
@@ -149,7 +185,7 @@ Non vérifié : rendu sur un vrai téléphone Android et sur Safari/iOS ; compor
 - **Coordonnées hors roadbook** : 18 lieux (bonus, belvédères, sentiers, Paine Grande, refuge, parc Torres del Paine) n'ont pas de coordonnées dans le roadbook ; elles proviennent d'OpenStreetMap, de Wikidata ou de l'article Wikipédia et sont signalées dans chaque fiche (« Coordonnées absentes du roadbook… »). Le bivouac de la Y-150 est placé à la Portería Laguna Amarga, à titre indicatif.
 - **Articles Wikipédia** : 33 lieux seulement ont un article vérifié (souvent francophone, sinon hispanophone) ; les autres fiches affichent « Aucun article vérifié correspondant à ce lieu ». Aucun article n'a été attribué sans contrôle de coordonnées.
 - **Tracé** : itinéraire routier indicatif calculé par OSRM à partir des points réels ; les traversiers, la croisière et les randonnées sont des lignes droites en pointillés. Les détours bonus ne sont pas tracés sur la carte.
-- **Fond de carte** : OpenStreetMap standard (adouci par CSS). Le fond « Relief » (OpenTopoMap) est plus lent et plus contrasté.
+- **Fond de carte** : OpenStreetMap standard uniquement (adouci par CSS).
 - Les **coordonnées GPS des bivouacs** sont celles du roadbook ; certaines peuvent être approximatives sur le terrain (le site ne les a pas re-vérifiées sur place).
 - Pas de version hors ligne (service worker) ni de version imprimable dédiée.
 - Pas de favicon bitmap ni d'images `og:` dédiées pour les réseaux sociaux (favicon SVG inline, `og:image` = photo d'ouverture).
