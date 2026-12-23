@@ -23,43 +23,46 @@ Ouvrir `index.html` par double-clic fonctionne aussi (protocole `file://`), mais
 
 ## Ce que contient le site
 
-| Section | Contenu |
-| --- | --- |
-| **Accueil** | Photo d'ouverture (Fitz Roy au crépuscule), titre, dates, chiffres clés, accès direct à la carte et à l'itinéraire. |
-| **Introduction** | Trois cartes d'étape (photos, dates, résumé) et chiffres du voyage calculés depuis les données. |
-| **Itinéraire** | Les 3 étapes et les 19 jours dans l'ordre : date, destination, texte, photo, activités, bivouac, bonus/options/alertes, distance et temps vers l'étape suivante, puces de lieux cliquables. |
-| **Carte** | Leaflet + OpenStreetMap. 63 marqueurs répartis en 10 catégories + losange pour les bonus/options, légende cliquable (filtre par catégorie), tracé indicatif routier / traversiers / randonnées, pastilles J1–J19 et « Tout le voyage » (qui recentre la carte). Fiche détaillée au clic : panneau latéral sur ordinateur, plein écran sur mobile. |
-| **Galerie** | Mosaïque de 18 photos réelles, visionneuse plein écran (clavier ← → Échap), légendes et crédits. |
-| **Pratique** | Réservations, checklist pré-départ cochable (mémorisée dans le navigateur), bonus optionnels et options séparés du programme, contacts et urgences cliquables, sources et crédits complets. |
-| **Pied de page** | Rappel du voyage, licences et attributions. |
+Le site est découpé en **cinq vues séparées**, chacune avec sa propre adresse (`#/…`) : on en ouvre une à la fois, sans défilement interminable.
 
-### Navigation (un seul chemin principal)
+| Vue | Adresse | Contenu |
+| --- | --- | --- |
+| **Accueil** | `#/accueil` | Photo d'ouverture (Fitz Roy au crépuscule), titre, dates, chiffres clés, texte « Le voyage » (le détail est replié dans « Le voyage en détail »), 3 cartes d'étape et la grille des 19 jours. Chaque étape et chaque jour mènent directement au jour dans l'Itinéraire. Pied de page (rappels, licences, attributions). |
+| **Itinéraire** | `#/jour/1` … `#/jour/19` | **Un seul jour à la fois** : date, titre, photo, texte, les lieux du jour (bande glissante, un clic ouvre la fiche sur la carte), puis des segments repliables : étape, au programme, douane, bonus optionnel, option, nuit · bivouac, et « Ensuite ». En bas, jour précédent / suivant ; en haut, une bande collante **J1–J19**. |
+| **Carte** | `#/carte`, `#/carte/<lieu>` | Leaflet + OpenStreetMap. 63 marqueurs répartis en 10 catégories + losange pour les bonus/options, légende cliquable (filtre par catégorie), tracé indicatif routier / traversiers / randonnées, pastilles J1–J19 et « Tout le voyage » (qui recentre la carte). Fiche détaillée au clic : panneau latéral sur ordinateur, plein écran sur mobile. `#/carte/<lieu>` ouvre directement la fiche d'un lieu. |
+| **Galerie** | `#/galerie` | 18 photos réelles en mosaïque (3 colonnes sur téléphone, toutes visibles sur un écran), visionneuse plein écran (clavier ← → Échap, glisser), légendes et crédits. |
+| **Pratique** | `#/pratique/reservations`, `/checklist`, `/bonus`, `/contacts`, `/credits` | Cinq onglets, une section à la fois : réservations, checklist cochable (mémorisée dans le navigateur), bonus optionnels et options séparés du programme, contacts et urgences cliquables, sources et crédits complets. |
 
-- **Barre supérieure, toujours visible** : le nom du site (retour à l'accueil), puis **Itinéraire**, **Carte**, **Galerie**, **Pratique** (sur téléphone : **Carte**, puis **Menu**).
-- **Accueil** : deux boutons, « Explorer la carte » et « Lire l'itinéraire ».
-- **Carte** : la bande **Tout le voyage / J1…J19** choisit le jour ; un marqueur ouvre sa fiche ; « Tout le voyage » ramène à l'ensemble du trajet.
-- **Fiche** : la croix referme et rend la carte ; les puces **« Dans l'itinéraire »** (juste sous les coordonnées) amènent au jour.
-- **Menu (téléphone)** : seulement les trois destinations absentes de la barre : Itinéraire, Galerie, Pratique.
+### Navigation
+
+- **Barre supérieure, toujours visible** : le nom du site (retour à l'accueil), puis **Itinéraire**, **Carte**, **Galerie**, **Pratique** (sur téléphone : **Carte**, puis **Menu** avec Itinéraire, Galerie, Pratique).
+- **Un geste vers la carte** depuis n'importe quelle vue : le bouton **Carte** de la barre (téléphone) ou le lien Carte (ordinateur).
+- **Accueil** : « Explorer la carte », « Lire l'itinéraire », chaque carte d'étape (premier jour de l'étape) et chaque puce J1–J19 ouvrent le bon jour.
+- **Itinéraire** : la bande collante J1–J19 ou les boutons « Jour précédent / Jour suivant » changent de jour ; chaque jour a son adresse (`#/jour/12`).
+- **Carte** : la bande **Tout le voyage / J1…J19** choisit le jour ; un marqueur ouvre sa fiche (`#/carte/<lieu>`).
+- **Fiche** : la croix ou Échap referme et rend la carte ; les puces **« Dans l'itinéraire »** (juste sous les coordonnées) mènent au jour ; « Particularités » et « Wikipédia » sont repliables.
+- **Retour du téléphone** : chaque navigation crée une entrée d'historique (vues, jours, onglets, fiches, menu) ; le bouton retour referme la fiche ou le menu, ou revient à la vue précédente.
+- **Anciennes ancres** : `#accueil`, `#carte`, `#itineraire`, `#galerie`, `#pratique`, `#jour-12`, `#etape-2`, `#checklist`… restent valables pour les liens déjà partagés.
 
 ### Synchronisation carte ↔ itinéraire
 
-- Pastille **J1…J19** (ou « Tout le voyage ») → la carte zoome sur les lieux du jour, les autres marqueurs et tronçons s'estompent, le jour correspondant est encadré dans l'itinéraire.
-- **Marqueur** → la fiche s'ouvre, la carte se centre sur le lieu (décalée pour laisser la place au panneau sur ordinateur), la pastille du jour et le jour dans l'itinéraire sont mis en évidence.
-- **Puce de lieu** dans un jour, ou bouton « Voir sur la carte » d'un bonus → la page va à la carte, le jour est sélectionné et la fiche s'ouvre.
-- **Puce de jour** dans la fiche → referme la fiche et amène au jour dans l'itinéraire.
-- Le jour en cours de lecture dans l'itinéraire est signalé par un liseré sur sa pastille (sans changer la sélection).
+- Pastille **J1…J19** (ou « Tout le voyage ») → la carte zoome sur les lieux du jour, les autres marqueurs et tronçons s'estompent ; la bande de l'Itinéraire signale le jour lu.
+- **Marqueur** → la fiche s'ouvre, la carte se centre sur le lieu (décalée pour laisser la place au panneau sur ordinateur), la pastille du jour est mise en évidence.
+- **Puce de lieu** dans un jour, ou bouton « Voir sur la carte » d'un bonus → la vue Carte s'ouvre, le jour est sélectionné et la fiche s'ouvre (le retour ramène au jour ou à l'onglet).
+- **Puce de jour** dans la fiche → ouvre ce jour dans l'Itinéraire.
+- Le jour lu dans l'Itinéraire est présélectionné sur la carte.
 
 ## Arborescence
 
 ```
 patagonie-travel-guide/            (= dossier de ce projet)
-├── index.html                     page unique (structure sémantique, SEO de base)
+├── index.html                     coquille des 5 vues (structure sémantique, SEO de base)
 ├── .nojekyll                      pour GitHub Pages (sert les fichiers tels quels)
 ├── README.md                      ce fichier
 ├── css/
 │   └── styles.css                 feuille de style (variables, typographie, responsive, mouvement réduit)
 ├── js/
-│   └── app.js                     rendu de l'itinéraire, de la carte, des fiches, de la galerie, de la pratique
+│   └── app.js                     routeur des vues (#/…), rendu du jour, de la carte, des fiches, de la galerie, des onglets de la pratique
 ├── data/                          ← DONNÉES DU VOYAGE, à modifier pour mettre à jour le site
 │   ├── jours.js                   3 étapes + 19 jours (textes, activités, bivouacs, distances, lieux)
 │   ├── lieux.js                   63 lieux (coordonnées, catégories, jours, textes, wiki, photo + crédit)
@@ -71,7 +74,7 @@ patagonie-travel-guide/            (= dossier de ce projet)
 │   └── fonts/                     Fraunces et Inter (sous-ensemble latin, woff2, auto-hébergées)
 ├── vendor/
 │   └── leaflet/                   Leaflet 1.9.4 (JS, CSS, images) — aucune dépendance CDN
-├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/ pour la passe mobile)
+├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/, nav-avant/ et nav-apres/, segment-avant/ et segment-apres/)
 └── tools/                         scripts de construction des données (facultatifs, Python 3)
     ├── build_content.py           Wikipédia + Wikidata + photos Commons → data/lieux.js
     ├── build_trace.py             OSRM → data/trace.js
@@ -147,7 +150,7 @@ Vérifié dans un navigateur automatisé (Chromium) sur le serveur statique loca
 - 82 images chargées, 0 cassée ; aucune image générée par IA ;
 - absence de débordement horizontal sur mobile (390 px).
 
-Contrôle visuel : captures dans [`captures/`](captures/) (accueil, introduction, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, timeline, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation).
+Contrôle visuel : captures dans [`captures/`](captures/) (accueil, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation, `segment-avant/` et `segment-apres/` pour le découpage en vues).
 
 ### Passe de finition mobile (23 décembre 2026)
 
@@ -178,6 +181,23 @@ Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et e
 - **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 1440, cibles 44 px, carte 62dvh, menu (focus piégé, Échap), visionneuse, 63 marqueurs, 19 jours, 3 étapes, 33 articles Wikipédia, 62 photos de fiches + ouverture, aucun bouton mort.
 
 Non vérifié : rendu sur un vrai téléphone Android et sur Safari/iOS ; comportement hors ligne complet ; performances réseau réelles sur mobile.
+
+### Passe de découpage en vues (23 décembre 2026)
+
+Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et en **1440 × 900** ; captures dans `captures/segment-avant/` et `captures/segment-apres/`.
+
+- **Cinq vues séparées** : Accueil, Itinéraire (un jour à la fois), Carte, Galerie, Pratique (cinq onglets). Une seule est affichée ; les autres sont masquées (`hidden`). La carte et Leaflet ne se chargent qu'à l'ouverture de la vue Carte.
+- **Adresses** : `#/accueil`, `#/jour/<1-19>`, `#/carte`, `#/carte/<lieu>`, `#/galerie`, `#/pratique/<onglet>` ; anciennes ancres conservées. Navigation par `history.pushState` + `popstate`/`hashchange`.
+- **Historique** : le bouton retour du téléphone referme la fiche ou le menu et revient à la vue, au jour ou à l'onglet précédents.
+- **Accueil** : hero compacté, détail du voyage replié dans « Le voyage en détail », chiffres sur une ligne, cartes d'étape sans le résumé (le résumé est dans le segment « Étape » de l'Itinéraire), grille des 19 jours. Le pied de page n'est affiché que sur l'Accueil.
+- **Itinéraire** : un seul jour rendu ; bande collante J1–J19 ; lieux du jour sur une ligne glissante ; segments repliables (étape, au programme, douane, bonus, option, nuit) ; boutons jour précédent / suivant ; 19 adresses partageables.
+- **Fiche** : photo 16/9, « Particularités » et « Wikipédia » repliées ; les puces « Dans l'itinéraire » sont des liens vers `#/jour/<n>`.
+- **Galerie** : 3 colonnes sur téléphone (18 vignettes sur un écran, légendes réservées à la visionneuse et aux lecteurs d'écran), mosaïque plus basse sur ordinateur.
+- **Pratique** : cinq onglets (Réservations, Checklist, Bonus, Contacts, Crédits) ; cartes de réservation compactées ; bonus repliés (résumé = titre + « Bonus optionnel n », détail et bouton « Voir sur la carte » au dépliage).
+- **Hauteurs mesurées (390 × 844, 1 écran = 844 px)** : Accueil 1 649 px (avant 3 134 px), un jour 1 086 à 1 688 px (J12 le plus long ; avant 2 434 px pour J12 et 31 512 px pour les 19 jours empilés), Carte 905 px, Galerie 887 px (avant 1 988 px), Pratique 1 015 à 1 592 px selon l'onglet (avant 7 802 px), fiche 939 px. Page entière avant : 45 774 px.
+- **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 1440, 63 marqueurs, 19 jours, 3 étapes, 33 articles Wikipédia, 18 photos de galerie, visionneuse (clavier, glisser), checklist conservée après rechargement, fiche ouverte depuis la carte et par URL directe, retour du téléphone, 19 jours et 3 étapes cliquables depuis l'Accueil.
+
+Non vérifié pour cette passe : vrai téléphone Android, Safari/iOS (bouton retour et défilement), lecteur d'écran réel, performances réseau réelles.
 
 ## Limites connues et reste à faire
 

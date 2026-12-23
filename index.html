@@ -17,21 +17,21 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <a class="skip" href="#itineraire">Aller à l'itinéraire</a>
+  <a class="skip" href="#/jour/1">Aller à l'itinéraire</a>
 
   <header class="topbar" id="topbar">
     <div class="topbar__inner">
-      <a class="brand" href="#accueil" aria-label="Patagonie en truck camper — retour à l'accueil">
+      <a class="brand" href="#/accueil" aria-label="Patagonie en truck camper — retour à l'accueil">
         <span class="brand__main">Patagonie</span><span class="brand__sub">en truck camper</span>
       </a>
       <nav class="topnav" aria-label="Navigation principale">
-        <a href="#itineraire">Itinéraire</a>
-        <a href="#carte">Carte</a>
-        <a href="#galerie">Galerie</a>
-        <a href="#pratique">Pratique</a>
+        <a href="#/jour/1" data-nav="itineraire">Itinéraire</a>
+        <a href="#/carte" data-nav="carte">Carte</a>
+        <a href="#/galerie" data-nav="galerie">Galerie</a>
+        <a href="#/pratique" data-nav="pratique">Pratique</a>
       </nav>
       <div class="topbar__actions">
-        <a class="topbar__carte" href="#carte">Carte</a>
+        <a class="topbar__carte" href="#/carte">Carte</a>
         <button class="topbar__menu" id="menuBtn" aria-expanded="false" aria-controls="menuOverlay">Menu</button>
       </div>
     </div>
@@ -39,134 +39,168 @@
 
   <div class="menu" id="menuOverlay" hidden>
     <nav aria-label="Menu">
-      <a href="#itineraire"><span>01</span>Itinéraire</a>
-      <a href="#galerie"><span>02</span>Galerie</a>
-      <a href="#pratique"><span>03</span>Pratique</a>
+      <a href="#/jour/1" data-nav="itineraire"><span>01</span>Itinéraire</a>
+      <a href="#/galerie" data-nav="galerie"><span>02</span>Galerie</a>
+      <a href="#/pratique" data-nav="pratique"><span>03</span>Pratique</a>
     </nav>
     <p class="menu__foot">Santiago → Punta Arenas · 24 décembre 2026 – 11 janvier 2027</p>
   </div>
 
-  <main>
-    <!-- ============ ACCUEIL ============ -->
-    <section class="hero" id="accueil" aria-label="Ouverture">
-      <div class="hero__media">
-        <img id="heroImg" src="assets/img/hero-s.webp" srcset="assets/img/hero-s.webp 1200w, assets/img/hero.webp 2400w" sizes="100vw" alt="Les sommets du Fitz Roy sous les nuages au crépuscule, vus depuis les sentiers d'El Chaltén" fetchpriority="high" decoding="async">
-      </div>
-      <div class="hero__veil" aria-hidden="true"></div>
-      <div class="hero__content">
-        <p class="kicker kicker--light" data-reveal>Carnet de route · 19 jours · 2 pays</p>
-        <h1 class="hero__title" data-reveal>Patagonie<br><em>en truck camper</em></h1>
-        <p class="hero__lede" data-reveal>De Santiago à Punta Arenas, du 24 décembre 2026 au 11 janvier 2027. Un camper, la Ruta 40, les glaciers, les lacs turquoise et le vent du bout du monde.</p>
-        <div class="hero__actions" data-reveal>
-          <a class="btn btn--paper" href="#carte">Explorer la carte</a>
-          <a class="btn btn--ghost" href="#itineraire">Lire l'itinéraire</a>
+  <main id="main">
+    <!-- ============ VUE ACCUEIL ============ -->
+    <section class="view view--accueil" id="view-accueil" data-view="accueil">
+      <section class="hero" id="accueil" aria-label="Ouverture">
+        <div class="hero__media">
+          <img id="heroImg" src="assets/img/hero-s.webp" srcset="assets/img/hero-s.webp 1200w, assets/img/hero.webp 2400w" sizes="100vw" alt="Les sommets du Fitz Roy sous les nuages au crépuscule, vus depuis les sentiers d'El Chaltén" fetchpriority="high" decoding="async">
         </div>
-      </div>
-      <dl class="hero__stats" data-reveal>
-        <div><dt>Jours</dt><dd>19</dd></div>
-        <div><dt>Kilomètres</dt><dd>~4 710</dd></div>
-        <div><dt>Étapes</dt><dd>3</dd></div>
-        <div><dt>Lieux</dt><dd id="statLieux">63</dd></div>
-      </dl>
-      <p class="hero__credit" id="heroCredit"></p>
-    </section>
-
-    <!-- ============ INTRODUCTION ============ -->
-    <section class="intro" id="intro">
-      <div class="wrap">
-        <div class="intro__grid">
-          <p class="kicker" data-reveal>Le voyage</p>
-          <div class="intro__text">
-            <h2 class="display" data-reveal>De la capitale chilienne au bout du monde, en dix-neuf jours.</h2>
-            <p class="lead" data-reveal>Un truck camper récupéré tôt à Santiago, restitué à Punta Arenas le 11 janvier. Entre les deux : environ 4 710 kilomètres, 65 heures de conduite et de traversées cumulées, deux pays et trois grandes étapes.</p>
-            <p data-reveal>La première descend l'Araucanie et la région des Lacs — kayak, araucarias, volcan Osorno, traversier de Reloncaví — jusqu'à la frontière argentine. La deuxième file sur la Ruta 40 : la steppe, les marbres du lac General Carrera, El Chaltén et les treks du Fitz Roy et du Cerro Torre. La troisième passe le glacier Perito Moreno, retraverse au Chili et s'attarde quatre jours dans le massif du Paine avant Puerto Natales, les manchots de l'Isla Magdalena et le détroit de Magellan.</p>
-            <p class="intro__note" data-reveal>Chaque nuit se fait en bivouac gratuit, sauf mention contraire. Les distances et les horaires sont ceux du roadbook de Martin Pomerleau (21 décembre 2026).</p>
+        <div class="hero__veil" aria-hidden="true"></div>
+        <div class="hero__content">
+          <p class="kicker kicker--light" data-reveal>Carnet de route · 19 jours · 2 pays</p>
+          <h1 class="hero__title" data-reveal>Patagonie<br><em>en truck camper</em></h1>
+          <p class="hero__lede" data-reveal>De Santiago à Punta Arenas, du 24 décembre 2026 au 11 janvier 2027. Un camper, la Ruta 40, les glaciers, les lacs turquoise et le vent du bout du monde.</p>
+          <div class="hero__actions" data-reveal>
+            <a class="btn btn--paper" href="#/carte">Explorer la carte</a>
+            <a class="btn btn--ghost" href="#/jour/1">Lire l'itinéraire</a>
           </div>
         </div>
+        <dl class="hero__stats" data-reveal>
+          <div><dt>Jours</dt><dd>19</dd></div>
+          <div><dt>Kilomètres</dt><dd>~4 710</dd></div>
+          <div><dt>Étapes</dt><dd>3</dd></div>
+          <div><dt>Lieux</dt><dd id="statLieux">63</dd></div>
+        </dl>
+        <p class="hero__credit" id="heroCredit"></p>
+      </section>
 
-        <div class="chiffres" data-reveal>
-          <div><strong>19</strong><span>jours de route</span></div>
-          <div><strong>~4 710<small> km</small></strong><span>de Santiago à Punta Arenas</span></div>
-          <div><strong id="statBivouacs">15</strong><span>bivouacs gratuits</span></div>
-          <div><strong>2</strong><span>pays : Chili et Argentine</span></div>
-        </div>
-
-        <div class="etapes" id="etapes"></div>
-      </div>
-    </section>
-
-    <!-- ============ ITINÉRAIRE ============ -->
-    <section class="itineraire" id="itineraire" aria-label="Itinéraire jour par jour">
-      <div class="wrap">
-        <header class="sechead">
-          <p class="kicker" data-reveal>Itinéraire</p>
-          <h2 class="display" data-reveal>Jour par jour, du 24 décembre au 11 janvier</h2>
-          <p class="lead sechead__lead" data-reveal>Les dix-neuf journées dans l'ordre du roadbook. Les lieux de chaque jour sont liés à la carte : un clic les affiche, et le jour lu est présélectionné sur la carte.</p>
-        </header>
-        <div id="timeline"></div>
-      </div>
-    </section>
-
-    <!-- ============ CARTE ============ -->
-    <section class="carte" id="carte" aria-label="Carte interactive">
-      <div class="wrap">
-        <header class="sechead sechead--carte">
-          <p class="kicker" data-reveal>Carte interactive</p>
-          <h2 class="display" data-reveal>Le voyage, lieu par lieu</h2>
-          <p class="lead sechead__lead" data-reveal>Tous les lieux du roadbook : bivouacs, parcs, randonnées, miradors, traversiers et frontières. Choisissez un jour, ou touchez un marqueur pour ouvrir sa fiche.</p>
-        </header>
-
-        <div class="mapbox" id="mapbox">
-          <div class="mapbox__strip" role="group" aria-label="Choisir un jour">
-            <button class="chip chip--all is-active" data-jour="all" type="button">Tout le voyage</button>
-            <span class="strip__sep" aria-hidden="true"></span>
-            <div class="strip__days" id="stripDays"></div>
-          </div>
-
-          <div class="map" id="map" role="application" aria-label="Carte de l'itinéraire en Patagonie"></div>
-
-          <div class="legend" id="legend">
-            <button class="legend__toggle" id="legendToggle" type="button" aria-expanded="true" aria-controls="legendBody">
-              <span>Légende</span><span class="legend__chev" aria-hidden="true"></span>
-            </button>
-            <div class="legend__body" id="legendBody">
-              <ul id="legendList"></ul>
-              <p class="legend__hint"><span class="lg-icon lg-icon--bonus" aria-hidden="true"></span>Losange pointillé : bonus optionnel ou option « si souhaité »</p>
+      <!-- ============ LE VOYAGE (sur l'accueil) ============ -->
+      <section class="intro" id="intro">
+        <div class="wrap">
+          <div class="intro__grid">
+            <p class="kicker" data-reveal>Le voyage</p>
+            <div class="intro__text">
+              <h2 class="display" data-reveal>De la capitale chilienne au bout du monde, en dix-neuf jours.</h2>
+              <p class="lead" data-reveal>Un truck camper récupéré tôt à Santiago, restitué à Punta Arenas le 11 janvier. Entre les deux : environ 4 710 kilomètres, 65 heures de conduite et de traversées cumulées, deux pays et trois grandes étapes.</p>
+              <details class="more" data-reveal>
+                <summary><span>Le voyage en détail</span></summary>
+                <div class="more__body">
+                  <p>La première descend l'Araucanie et la région des Lacs — kayak, araucarias, volcan Osorno, traversier de Reloncaví — jusqu'à la frontière argentine. La deuxième file sur la Ruta 40 : la steppe, les marbres du lac General Carrera, El Chaltén et les treks du Fitz Roy et du Cerro Torre. La troisième passe le glacier Perito Moreno, retraverse au Chili et s'attarde quatre jours dans le massif du Paine avant Puerto Natales, les manchots de l'Isla Magdalena et le détroit de Magellan.</p>
+                  <p class="intro__note">Chaque nuit se fait en bivouac gratuit, sauf mention contraire. Les distances et les horaires sont ceux du roadbook de Martin Pomerleau (21 décembre 2026).</p>
+                </div>
+              </details>
             </div>
           </div>
 
-          <aside class="fiche" id="fiche" aria-label="Fiche du lieu" aria-hidden="true"></aside>
+          <div class="chiffres" data-reveal>
+            <div><strong>19</strong><span>jours de route</span></div>
+            <div><strong>~4 710<small> km</small></strong><span>de Santiago à Punta Arenas</span></div>
+            <div><strong id="statBivouacs">15</strong><span>bivouacs gratuits</span></div>
+            <div><strong>2</strong><span>pays : Chili et Argentine</span></div>
+          </div>
+
+          <div class="etapes" id="etapes" aria-label="Les trois étapes"></div>
+
+          <nav class="joursidx" aria-label="Les 19 jours de l'itinéraire">
+            <p class="kicker">Les 19 jours</p>
+            <div class="joursidx__grid" id="joursIdx"></div>
+          </nav>
         </div>
-        <p class="mapbox__note">Tracé indicatif : itinéraires routiers calculés entre les points réels du roadbook, traversiers et randonnées en pointillés. Les coordonnées absentes du roadbook (quelques bonus et belvédères) viennent d'OpenStreetMap, de Wikidata ou de Wikipédia ; chaque fiche le précise.<span class="note-touch">Sur téléphone, un doigt fait défiler la page ; deux doigts déplacent et zooment la carte. Les boutons + et − restent disponibles.</span></p>
-      </div>
+      </section>
     </section>
 
-    <!-- ============ GALERIE ============ -->
-    <section class="galerie" id="galerie" aria-label="Galerie photographique">
-      <div class="wrap">
-        <header class="sechead sechead--light">
-          <p class="kicker kicker--light" data-reveal>Galerie</p>
-          <h2 class="display" data-reveal>Photos du voyage</h2>
-          <p class="lead sechead__lead" data-reveal>Des araucarias aux glaciers, des marbres turquoise au détroit de Magellan. Photos sous licence libre, créditées à chaque image.</p>
-        </header>
-      </div>
-      <div class="mosaic wrap" id="mosaic"></div>
+    <!-- ============ VUE ITINÉRAIRE : UN JOUR À LA FOIS ============ -->
+    <section class="view view--itineraire" id="view-itineraire" data-view="itineraire" hidden>
+      <section class="itineraire" id="itineraire" aria-label="Itinéraire jour par jour">
+        <div class="wrap">
+          <header class="sechead sechead--itin">
+            <p class="kicker">Itinéraire</p>
+            <h1 class="display">Jour par jour, du 24 décembre au 11 janvier</h1>
+            <p class="lead sechead__lead">Les dix-neuf journées dans l'ordre du roadbook. Les lieux de chaque jour sont liés à la carte : un clic les affiche, et le jour lu est présélectionné sur la carte.</p>
+          </header>
+
+          <div class="daybar" id="daybar">
+            <div class="daybar__strip" id="dayStrip" role="group" aria-label="Choisir un jour"></div>
+          </div>
+
+          <div id="jourView"></div>
+        </div>
+      </section>
     </section>
 
-    <!-- ============ PRATIQUE ============ -->
-    <section class="pratique" id="pratique" aria-label="Informations pratiques">
-      <div class="wrap">
-        <header class="sechead">
-          <p class="kicker" data-reveal>Pratique</p>
-          <h2 class="display" data-reveal>Préparer le voyage</h2>
-          <p class="lead sechead__lead" data-reveal>Réservations, checklist, contacts et numéros d'urgence, puis les bonus et options clairement séparés du programme confirmé.</p>
-        </header>
-        <div id="pratiqueContent"></div>
-      </div>
+    <!-- ============ VUE CARTE ============ -->
+    <section class="view view--carte" id="view-carte" data-view="carte" hidden>
+      <section class="carte" id="carte" aria-label="Carte interactive">
+        <div class="wrap">
+          <header class="sechead sechead--carte">
+            <p class="kicker">Carte interactive</p>
+            <h1 class="display">Le voyage, lieu par lieu</h1>
+            <p class="lead sechead__lead">Tous les lieux du roadbook : bivouacs, parcs, randonnées, miradors, traversiers et frontières. Choisissez un jour, ou touchez un marqueur pour ouvrir sa fiche.</p>
+          </header>
+
+          <div class="mapbox" id="mapbox">
+            <div class="mapbox__strip" role="group" aria-label="Choisir un jour">
+              <button class="chip chip--all is-active" data-jour="all" type="button">Tout le voyage</button>
+              <span class="strip__sep" aria-hidden="true"></span>
+              <div class="strip__days" id="stripDays"></div>
+            </div>
+
+            <div class="map" id="map" role="application" aria-label="Carte de l'itinéraire en Patagonie"></div>
+
+            <div class="legend" id="legend">
+              <button class="legend__toggle" id="legendToggle" type="button" aria-expanded="true" aria-controls="legendBody">
+                <span>Légende</span><span class="legend__chev" aria-hidden="true"></span>
+              </button>
+              <div class="legend__body" id="legendBody">
+                <ul id="legendList"></ul>
+                <p class="legend__hint"><span class="lg-icon lg-icon--bonus" aria-hidden="true"></span>Losange pointillé : bonus optionnel ou option « si souhaité »</p>
+              </div>
+            </div>
+
+            <aside class="fiche" id="fiche" aria-label="Fiche du lieu" aria-hidden="true"></aside>
+          </div>
+          <p class="mapbox__note">Tracé indicatif : itinéraires routiers calculés entre les points réels du roadbook, traversiers et randonnées en pointillés. Les coordonnées absentes du roadbook (quelques bonus et belvédères) viennent d'OpenStreetMap, de Wikidata ou de Wikipédia ; chaque fiche le précise.<span class="note-touch">Sur téléphone, un doigt fait défiler la page ; deux doigts déplacent et zooment la carte. Les boutons + et − restent disponibles.</span></p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ VUE GALERIE ============ -->
+    <section class="view view--galerie" id="view-galerie" data-view="galerie" hidden>
+      <section class="galerie" id="galerie" aria-label="Galerie photographique">
+        <div class="wrap">
+          <header class="sechead sechead--light">
+            <p class="kicker kicker--light">Galerie</p>
+            <h1 class="display">Photos du voyage</h1>
+            <p class="lead sechead__lead">Des araucarias aux glaciers, des marbres turquoise au détroit de Magellan. Photos sous licence libre, créditées à chaque image.</p>
+          </header>
+        </div>
+        <div class="mosaic wrap" id="mosaic"></div>
+      </section>
+    </section>
+
+    <!-- ============ VUE PRATIQUE : ONGLETS ============ -->
+    <section class="view view--pratique" id="view-pratique" data-view="pratique" hidden>
+      <section class="pratique" id="pratique" aria-label="Informations pratiques">
+        <div class="wrap">
+          <header class="sechead sechead--pratique">
+            <p class="kicker">Pratique</p>
+            <h1 class="display">Préparer le voyage</h1>
+            <p class="lead sechead__lead">Réservations, checklist, contacts et numéros d'urgence, puis les bonus et options clairement séparés du programme confirmé.</p>
+          </header>
+
+          <nav class="tabs" id="pratiqueTabs" aria-label="Sections de la pratique">
+            <a href="#/pratique/reservations" data-tab="reservations">Réservations</a>
+            <a href="#/pratique/checklist" data-tab="checklist">Checklist</a>
+            <a href="#/pratique/bonus" data-tab="bonus">Bonus</a>
+            <a href="#/pratique/contacts" data-tab="contacts">Contacts</a>
+            <a href="#/pratique/credits" data-tab="credits">Crédits</a>
+          </nav>
+
+          <div id="pratiqueContent"></div>
+        </div>
+      </section>
     </section>
   </main>
 
-  <footer class="footer">
+  <footer class="footer" id="footer">
     <div class="wrap footer__inner">
       <p class="footer__brand">Patagonie <em>en truck camper</em></p>
       <p class="footer__meta">Santiago → Punta Arenas · 24 décembre 2026 – 11 janvier 2027 · 19 jours · ~4 710 km</p>
@@ -186,7 +220,7 @@
     <p class="lightbox__count" id="lbCount"></p>
   </div>
 
-  <!-- Leaflet (vendor/leaflet/leaflet.js) est chargé par js/app.js à l'approche de la carte -->
+  <!-- Leaflet (vendor/leaflet/leaflet.js) est chargé par js/app.js à l'ouverture de la vue Carte -->
   <script src="data/lieux.js"></script>
   <script src="data/jours.js"></script>
   <script src="data/trace.js"></script>

@@ -1,6 +1,9 @@
 /* ==========================================================================
    Patagonie en truck camper — application du site (vanilla JS, sans build)
    Données : data/lieux.js, data/jours.js, data/trace.js, data/pratique.js, data/galerie.js
+   Découpage en vues séparées, adressées par le fragment d'URL :
+     #/accueil · #/carte · #/carte/<lieu> · #/jour/<1-19> · #/galerie
+     #/pratique/<reservations|checklist|bonus|contacts|credits>
    ========================================================================== */
 (function () {
   'use strict';
@@ -52,7 +55,10 @@
   const catColor = p => (CATS[primaryCat(p)] || CATS.site).color;
   const isBonus = p => !!(p.bonus || p.option);
 
-  const state = { day: 'all', place: null, cats: new Set(CAT_ORDER), touched: false, readDay: null, mapReady: false };
+  // state.view : vue affichée ; state.jour : jour affiché dans l'Itinéraire ;
+  // state.day : jour sélectionné sur la carte ('all' ou numéro) ; state.place : fiche ouverte.
+  const state = { day: 'all', place: null, cats: new Set(CAT_ORDER), view: null, jour: null, tab: null, mapReady: false };
+  let currentRoute = null;
 
   // Verrouille le défilement de la page (fiche, galerie, menu). Le corps passe en position
   // fixe (fiable sur iOS) et la position de lecture est mémorisée puis restituée.
@@ -79,17 +85,6 @@
       jumpTo(lockY);
     }
   }
-  // Saut direct au-delà de 2,5 écrans, défilement doux en dessous.
-  // Un saut laisse la barre supérieure visible : sur mobile, on réserve toujours sa hauteur
-  // (60 px) pour que le titre visé ne passe pas dessous.
-  function scrollToTarget(el, fixedOffset) {
-    if (!el) return;
-    const raw = Math.max(0, el.getBoundingClientRect().top + window.scrollY);
-    const offset = fixedOffset != null ? fixedOffset : (isMobile() ? 68 : (parseFloat(getComputedStyle(el).scrollMarginTop) || 84));
-    const y = Math.max(0, raw - offset);
-    if (Math.abs(y - window.scrollY) > window.innerHeight * 2.5) jumpTo(y);
-    else window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
-  }
 
   /* ---------- 4. Images ---------- */
   function imgHTML(p, sizes, cls) {
@@ -102,49 +97,163 @@
     return 'Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">' + esc(c.auteur || 'Wikimedia Commons') + '</a> · ' + esc(c.licence || '') + ' · Wikimedia Commons';
   }
 
-  /* ---------- 5. En-tête, menu mobile ---------- */
+  /* ---------- 5. Vues, adresses, historique ---------- */
+  const VIEWS = ['accueil', 'carte', 'itineraire', 'galerie', 'pratique'];
+  const PRATIQUE_TABS = ['reservations', 'checklist', 'bonus', 'contacts', 'credits'];
+  const viewEls = {};
+  VIEWS.forEach(v => { viewEls[v] = $('#view-' + v); });
+  const footer = $('#footer');
   const topbar = $('#topbar');
   const menuBtn = $('#menuBtn');
   const menuOverlay = $('#menuOverlay');
+
+  // Traduit le fragment d'URL en vue. Les anciennes ancres (#carte, #itineraire, #jour-12,
+  // #etape-2, #checklist…) restent valables pour les liens déjà partagés.
+  function resolve(hash) {
+    const raw = String(hash || '').replace(/^#\/?/, '').replace(/\/+$/, '');
+    const seg = raw.split('/').filter(Boolean);
+    const first = (seg[0] || '').toLowerCase();
+    let m;
+    if (!first || first === 'accueil' || first === 'intro' || first === 'etapes') {
+      return { view: 'accueil', route: 'accueil' };
+    }
+    if (first === 'carte') {
+      const id = (seg[1] || '').toLowerCase();
+      if (id && byId[id]) return { view: 'carte', route: 'carte/' + id, lieu: id };
+      return { view: 'carte', route: 'carte' };
+    }
+    if (first === 'itineraire') return { view: 'itineraire', route: 'jour/1', day: 1 };
+    m = /^(?:jours?[\/-]?|j)(\d{1,2})$/.exec(raw.toLowerCase());
+    if (m && jourByN[Number(m[1])]) { const n = Number(m[1]); return { view: 'itineraire', route: 'jour/' + n, day: n }; }
+    m = /^etape-?(\d)$/.exec(first);
+    if (m && etapeByN[Number(m[1])]) { const n = etapeByN[Number(m[1])].jours[0]; return { view: 'itineraire', route: 'jour/' + n, day: n }; }
+    if (first === 'galerie') return { view: 'galerie', route: 'galerie' };
+    if (first === 'pratique') {
+      const t = (seg[1] || '').toLowerCase();
+      if (PRATIQUE_TABS.indexOf(t) > -1) return { view: 'pratique', route: 'pratique/' + t, tab: t };
+      return { view: 'pratique', route: 'pratique/reservations', tab: 'reservations' };
+    }
+    if (PRATIQUE_TABS.indexOf(first) > -1) return { view: 'pratique', route: 'pratique/' + first, tab: first };
+    return { view: 'accueil', route: 'accueil' };
+  }
+
+  // Va à une adresse interne : '#/jour/12', '#/carte/…', '#/galerie'…
+  function navigate(hash, opts) {
+    opts = opts || {};
+    const res = resolve(hash);
+    const target = '#/' + res.route;
+    const same = location.hash === target;
+    const st = opts.state || null;
+    if (opts.replace) history.replaceState(st, '', target);
+    else if (!same) history.pushState(st, '', target);
+    applyRoute();
+    if (same && !opts.replace) jumpTo(0); // re-clic sur l'adresse courante : retour en haut de la vue
+  }
+
+  /* ---------- 6. Menu mobile + barre supérieure ---------- */
   let menuReturnFocus = null;
+  function closeMenuOnly() {
+    if (menuOverlay.hidden) return;
+    menuOverlay.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.textContent = 'Menu';
+    if (topbar) topbar.classList.remove('is-menu-open');
+    lockScroll(false);
+    const back = menuReturnFocus && document.contains(menuReturnFocus) ? menuReturnFocus : menuBtn;
+    menuReturnFocus = null;
+    if (back) back.focus({ preventScroll: true });
+    setTopbarSolid();
+  }
   function setMenu(open) {
-    menuOverlay.hidden = !open;
-    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    menuBtn.textContent = open ? 'Fermer' : 'Menu';
-    if (topbar) topbar.classList.toggle('is-menu-open', open);
     if (open) {
+      menuOverlay.hidden = false;
+      menuBtn.setAttribute('aria-expanded', 'true');
+      menuBtn.textContent = 'Fermer';
+      if (topbar) { topbar.classList.add('is-menu-open'); topbar.classList.add('is-solid'); }
       menuReturnFocus = document.activeElement;
       lockScroll(true);
+      // Une entrée d'historique pour que le bouton retour du téléphone referme le menu.
+      history.pushState({ m: 1 }, '', location.href);
       const first = $('a', menuOverlay);
       if (first) first.focus({ preventScroll: true });
+    } else if (history.state && history.state.m) {
+      history.back(); // la fermeture passe par l'historique : le retour suivant ne rouvre rien
     } else {
-      lockScroll(false);
-      const back = menuReturnFocus && document.contains(menuReturnFocus) ? menuReturnFocus : menuBtn;
-      menuReturnFocus = null;
-      if (back) back.focus({ preventScroll: true });
+      closeMenuOnly();
     }
-    if (topbar) topbar.classList.toggle('is-solid', open || window.scrollY > window.innerHeight * 0.65);
   }
   menuBtn.addEventListener('click', () => setMenu(menuOverlay.hidden));
-  $$('a', menuOverlay).forEach(a => a.addEventListener('click', () => setMenu(false)));
-  // Liens d'ancre de l'en-tête et du menu : saut direct sur longue distance.
-  function onAnchorClick(ev) {
-    const a = ev.currentTarget;
-    const el = document.getElementById(a.getAttribute('href').slice(1));
-    if (!el) return;
+
+  function setTopbarSolid() {
+    if (!topbar) return;
+    const hero = $('#accueil');
+    const threshold = state.view === 'accueil' && hero ? Math.max(120, hero.offsetHeight - 70) : 0;
+    topbar.classList.toggle('is-solid', !menuOverlay.hidden || state.view !== 'accueil' || window.scrollY > threshold);
+  }
+  window.addEventListener('scroll', () => { if (menuOverlay.hidden) setTopbarSolid(); }, { passive: true });
+
+  // Liens internes « #/… » : navigation sans rechargement, l'adresse reste partageable
+  // et l'historique (bouton retour du téléphone) fonctionne.
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest ? ev.target.closest('a[href^="#/"]') : null;
+    if (!a || a.target === '_blank') return;
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
-    if (!menuOverlay.hidden) setMenu(false);
-    scrollToTarget(el);
-    if (window.history && history.replaceState) history.replaceState(null, '', '#' + el.id);
+    navigate(a.getAttribute('href'));
+  });
+  window.addEventListener('popstate', () => applyRoute());
+  window.addEventListener('hashchange', () => applyRoute());
+
+  // Marque le lien de la vue en cours (barre du haut, menu, onglets).
+  function updateNav(view, tab) {
+    $$('[data-nav]').forEach(a => {
+      if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    $$('#pratiqueTabs a').forEach(a => {
+      if (view === 'pratique' && a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    const titles = {
+      accueil: 'Patagonie en truck camper — Carnet de route, 19 jours de Santiago à Punta Arenas',
+      carte: 'Carte interactive — Patagonie en truck camper',
+      itineraire: 'Itinéraire jour par jour — Patagonie en truck camper',
+      galerie: 'Galerie photos — Patagonie en truck camper',
+      pratique: 'Pratique — Patagonie en truck camper'
+    };
+    document.title = titles[view] || titles.accueil;
   }
 
-  // La barre reste toujours visible : « Carte » et « Menu » sont accessibles partout.
-  function onScroll() {
-    if (menuOverlay.hidden) topbar.classList.toggle('is-solid', window.scrollY > window.innerHeight * 0.65);
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  /* ---------- 7. Aiguillage : affiche la vue demandée par l'adresse ---------- */
+  function applyRoute() {
+    const res = resolve(location.hash);
+    const target = '#/' + res.route;
+    if (location.hash !== target) history.replaceState(history.state && history.state.f ? { f: 1 } : null, '', target);
+    if (!menuOverlay.hidden) closeMenuOnly();
+    if (!lightbox.hidden) lbClose(true);
 
-  /* ---------- 6. Apparitions au scroll ---------- */
+    const changedView = state.view !== res.view;
+    const changedRoute = currentRoute !== res.route;
+    state.view = res.view;
+    currentRoute = res.route;
+
+    VIEWS.forEach(v => { if (viewEls[v]) viewEls[v].hidden = v !== res.view; });
+    if (footer) footer.hidden = res.view !== 'accueil';
+    document.body.dataset.view = res.view;
+    updateNav(res.view, res.tab);
+    setTopbarSolid();
+    if (changedView) jumpTo(0);
+
+    if (res.view === 'carte') {
+      showCarte(res.lieu);
+    } else {
+      if (state.place) closeFicheSilent({ noFocus: true });
+      if (res.view === 'itineraire') showJour(res.day);
+      else if (res.view === 'pratique') showPratique(res.tab);
+    }
+  }
+
+  /* ---------- 8. Apparitions au scroll (accueil) ---------- */
   let revealObs = null;
   if ('IntersectionObserver' in window && !reduceMotion) {
     revealObs = new IntersectionObserver(entries => {
@@ -161,7 +270,7 @@
     });
   }
 
-  /* ---------- 7. Accueil : crédit photo, chiffres ---------- */
+  /* ---------- 9. Accueil : crédit photo, chiffres, étapes, les 19 jours ---------- */
   if (HERO) {
     const hc = $('#heroCredit');
     if (hc) hc.innerHTML = esc(HERO.legende) + ' — <a href="' + esc(HERO.credit.page) + '" target="_blank" rel="noopener">' + esc(HERO.credit.auteur) + '</a>, ' + esc(HERO.credit.licence);
@@ -169,71 +278,121 @@
   $('#statLieux').textContent = LIEUX.length;
   $('#statBivouacs').textContent = LIEUX.filter(p => p.cat.indexOf('bivouac') > -1).length;
 
-  /* ---------- 8. Cartes des trois étapes ---------- */
+  // Chaque étape mène directement à son premier jour dans l'Itinéraire.
   $('#etapes').innerHTML = ETAPES.map(e => {
     const p = byId[e.image];
     const j1 = e.jours[0], j2 = e.jours[e.jours.length - 1];
-    return '<a class="etape-card" href="#etape-' + e.id + '" data-reveal>' +
-      '<div class="etape-card__fig"><img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:900px) 120px, 30vw" alt="' + esc(p.nom) + '" loading="lazy" decoding="async"><span class="etape-card__num">Étape ' + ROMAIN[e.id] + '</span></div>' +
+    return '<a class="etape-card" href="#/jour/' + j1 + '" data-reveal aria-label="Étape ' + ROMAIN[e.id] + ' : ' + esc(e.titre) + ' — lire à partir du jour ' + j1 + '">' +
+      '<div class="etape-card__fig"><img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:900px) 96px, 30vw" alt="' + esc(p.nom) + '" loading="lazy" decoding="async"><span class="etape-card__num">Étape ' + ROMAIN[e.id] + '</span></div>' +
       '<p class="etape-card__dates">' + esc(e.dates) + ' · ' + e.jours.length + ' jours</p>' +
       '<h3>' + esc(e.titre) + '</h3>' +
-      '<p>' + esc(e.resume) + '</p>' +
       '<span class="etape-card__link">Jours ' + j1 + ' à ' + j2 + '</span>' +
       '</a>';
   }).join('');
 
-  /* ---------- 9. Itinéraire (timeline) ---------- */
-  function lieuChip(id, extra) {
+  // Les 19 jours : un lien direct vers chaque jour de l'Itinéraire.
+  $('#joursIdx').innerHTML = JOURS.map(j =>
+    '<a class="dchip" href="#/jour/' + j.n + '" data-etape="' + j.etape + '" title="' + esc(j.dateLong + ' — ' + j.titre) + '" aria-label="Jour ' + j.n + ' : ' + esc(j.titre) + '">J' + j.n + '</a>'
+  ).join('');
+
+  /* ---------- 10. Itinéraire : un seul jour affiché à la fois ---------- */
+  const jourView = $('#jourView');
+  const dayStrip = $('#dayStrip');
+  dayStrip.innerHTML = JOURS.map(j => '<a class="chip chip--jour" href="#/jour/' + j.n + '" data-jour="' + j.n + '" data-etape="' + j.etape + '" title="' + esc(j.dateLong + ' — ' + j.titre) + '" aria-label="Jour ' + j.n + ' : ' + esc(j.titre) + '">J' + j.n + '</a>').join('');
+
+  function lieuChip(id) {
     const p = byId[id];
     if (!p) return '';
     return '<button type="button" class="pchip' + (isBonus(p) ? ' pchip--bonus' : '') + '" style="--c:' + catColor(p) + '" data-lieu="' + id + '"><span class="pchip__dot"></span>' + esc(p.nom) + '</button>';
   }
-  function noteHTML(cls, strong, text) {
-    return '<div class="jour__note jour__note--' + cls + '"><div><strong>' + strong + '</strong>' + esc(text) + '</div></div>';
+  function seg(cls, label, meta, body) {
+    return '<details class="seg' + (cls ? ' seg--' + cls : '') + '"><summary><span class="seg__t">' + label + '</span>' + (meta ? '<span class="seg__c">' + meta + '</span>' : '') + '</summary><div class="seg__body">' + body + '</div></details>';
   }
   function jourHTML(j) {
     const p = byId[j.image];
     const e = etapeByN[j.etape];
     const d = j.deplacement;
-    let next = '';
+    let next;
     if (d) {
       next = '<div class="jour__next"><span>Ensuite</span><b>' + esc(d.vers) + '</b>' + fmt(d.km) + ' km · ' + esc(d.temps) + (d.detail ? ' <em>— ' + esc(d.detail) + '</em>' : '') + '</div>';
     } else {
       next = '<div class="jour__next jour__next--fin"><span>Fin du voyage</span><b>Punta Arenas</b> <em>restitution du truck camper et vol retour</em></div>';
     }
-    return '<article class="jour" id="jour-' + j.n + '" data-jour="' + j.n + '" style="--ec:' + EC[j.etape] + '" data-reveal>' +
-      '<div class="jour__rail">' +
-        '<span class="jour__num"><small>Jour</small>' + pad(j.n) + '</span>' +
-        '<span class="jour__date">' + esc(j.date) + ' ' + esc(j.dateLong.split(' ').slice(-1)[0]) + '</span>' +
-        '<span class="jour__week">' + esc(j.dateLong.split(' ')[0]) + '</span>' +
-        '<span class="jour__badge">Étape ' + ROMAIN[j.etape] + '</span>' +
-      '</div>' +
-      '<div class="jour__body">' +
-        '<h3 class="jour__titre">' + esc(j.titre) + '</h3>' +
-        (p && p.image ? '<figure class="jour__fig">' + imgHTML(p, '(max-width:760px) 100vw, 780px') + '<figcaption>' + esc(p.nom) + ' — ' + creditLine(p) + '</figcaption></figure>' : '') +
-        '<p class="jour__texte">' + esc(j.texte) + '</p>' +
-        '<div class="jour__lieux"><span class="jour__lieux-label">Lieux du jour</span>' + j.lieux.map(id => lieuChip(id)).join('') + '</div>' +
-        '<div class="jour__prog"><h4>Au programme</h4><ul>' + (j.activites || []).map(a => '<li>' + esc(a) + '</li>').join('') + '</ul></div>' +
-        (j.alerte ? noteHTML('alerte', 'À la douane', j.alerte) : '') +
-        (j.bonus ? noteHTML('bonus', 'Bonus optionnel', j.bonus) : '') +
-        (j.option ? noteHTML('option', 'Option', j.option) : '') +
-        (j.bivouac ? noteHTML('bivouac', 'Nuit', j.bivouac) : '') +
-        next +
-      '</div>' +
-      '</article>';
-  }
-  $('#timeline').innerHTML = ETAPES.map(e =>
-    '<header class="etape-head" id="etape-' + e.id + '" style="--ec:' + EC[e.id] + '" data-reveal>' +
-      '<div class="etape-head__num"><small>Étape</small>' + ROMAIN[e.id] + '</div>' +
-      '<div><p class="etape-head__meta">' + esc(e.dates) + ' · ' + e.jours.length + ' jours · J' + e.jours[0] + ' à J' + e.jours[e.jours.length - 1] + '</p>' +
-      '<h3>' + esc(e.titre) + '</h3><p class="etape-head__resume">' + esc(e.resume) + '</p></div>' +
-    '</header>' +
-    e.jours.map(n => jourHTML(jourByN[n])).join('')
-  ).join('');
+    let segs = '';
+    if ((j.activites || []).length) {
+      segs += seg('prog', 'Au programme', j.activites.length + ' étapes', '<ul class="prog">' + j.activites.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>');
+    }
+    if (j.alerte) segs += seg('alerte', 'À la douane', '', '<p>' + esc(j.alerte) + '</p>');
+    if (j.bonus) segs += seg('bonus', 'Bonus optionnel', '', '<p>' + esc(j.bonus) + '</p>');
+    if (j.option) segs += seg('option', 'Option « si souhaité »', '', '<p>' + esc(j.option) + '</p>');
+    if (j.bivouac) segs += seg('bivouac', 'Nuit · bivouac', '', '<p>' + esc(j.bivouac) + '</p>');
 
-  /* ---------- 10. Carte ---------- */
+    const prev = jourByN[j.n - 1], nxt = jourByN[j.n + 1];
+    return '<article class="jour" id="jour-' + j.n + '" data-jour="' + j.n + '" style="--ec:' + EC[j.etape] + '">' +
+        '<div class="jour__rail">' +
+          '<span class="jour__num"><small>Jour</small>' + pad(j.n) + '</span>' +
+          '<span class="jour__date">' + esc(j.date) + ' ' + esc(j.dateLong.split(' ').slice(-1)[0]) + '</span>' +
+          '<span class="jour__badge">Étape ' + ROMAIN[j.etape] + '</span>' +
+        '</div>' +
+        '<div class="jour__body">' +
+          '<h2 class="jour__titre">' + esc(j.titre) + '</h2>' +
+          (p && p.image ? '<figure class="jour__fig">' + imgHTML(p, '(max-width:760px) 100vw, 780px') + '<figcaption>' + esc(p.nom) + ' — ' + creditLine(p) + '</figcaption></figure>' : '') +
+          '<p class="jour__texte">' + esc(j.texte) + '</p>' +
+          '<div class="jour__lieux"><span class="jour__lieux-label">Lieux du jour</span>' + j.lieux.map(id => lieuChip(id)).join('') + '</div>' +
+          '<div class="jour__segs">' + segs + '</div>' +
+          next +
+        '</div>' +
+      '</article>' +
+      '<nav class="daynav" aria-label="Jour précédent ou suivant">' +
+        (prev ? '<a class="daynav__btn" href="#/jour/' + prev.n + '" rel="prev"><small>Jour précédent</small><b>← Jour ' + prev.n + '</b></a>' : '<span class="daynav__ph" aria-hidden="true"></span>') +
+        (nxt ? '<a class="daynav__btn daynav__btn--next" href="#/jour/' + nxt.n + '" rel="next"><small>Jour suivant</small><b>Jour ' + nxt.n + ' →</b></a>' : '') +
+      '</nav>';
+  }
+  function renderJour(n) {
+    const j = jourByN[n];
+    const e = etapeByN[j.etape];
+    const etape = '<details class="seg seg--etape" style="--ec:' + EC[e.id] + '">' +
+      '<summary><span class="seg__t">Étape ' + ROMAIN[e.id] + '</span> <span class="seg__s">' + esc(e.titre) + '</span></summary>' +
+      '<div class="seg__body"><p class="etape-meta">' + esc(e.dates) + ' · ' + e.jours.length + ' jours · J' + e.jours[0] + ' à J' + e.jours[e.jours.length - 1] + '</p><p>' + esc(e.resume) + '</p></div>' +
+      '</details>';
+    jourView.innerHTML = etape + jourHTML(j);
+  }
+  function centerDayChip(n) {
+    const activeChip = $('.chip--jour.is-active', dayStrip);
+    if (activeChip && dayStrip.scrollTo) {
+      const target = activeChip.offsetLeft - dayStrip.clientWidth / 2 + activeChip.offsetWidth / 2;
+      dayStrip.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+  function showJour(n) {
+    if (!jourByN[n]) n = 1;
+    if (state.jour !== n) {
+      state.jour = n;
+      renderJour(n);
+      jumpTo(0);
+      if (map) highlightDay(n);
+    }
+    $$('.chip--jour', dayStrip).forEach(c => {
+      const on = Number(c.dataset.jour) === n;
+      c.classList.toggle('is-active', on);
+      if (on) c.setAttribute('aria-current', 'page'); else c.removeAttribute('aria-current');
+    });
+    centerDayChip(n);
+  }
+  // Puce de lieu d'un jour : ouvre la Carte sur la fiche du lieu (le jour lu est présélectionné).
+  jourView.addEventListener('click', ev => {
+    const chip = ev.target.closest('.pchip[data-lieu]');
+    if (!chip) return;
+    state.touched = true;
+    state.day = state.jour || 'all';
+    navigate('carte/' + chip.dataset.lieu, { state: { f: 1 } });
+  });
+
+  /* ---------- 11. Carte ---------- */
   const mapEl = $('#map');
-  let map = null, markers = {}, legs = [], homeBounds = null;
+  const mapbox = $('#mapbox');
+  const fiche = $('#fiche');
+  let map = null, markers = {}, legs = [], homeBounds = null, lastFocused = null;
 
   function initMap() {
     map = L.map(mapEl, { zoomControl: false, scrollWheelZoom: false, dragging: !isTouch(), tap: true, minZoom: 4, maxZoom: 16, zoomSnap: 1, worldCopyJump: false });
@@ -272,7 +431,8 @@
         iconSize: [size, size], iconAnchor: [size / 2, size / 2]
       });
       const m = L.marker([p.lat, p.lng], { icon, title: p.nom, alt: p.nom, keyboard: true, riseOnHover: true });
-      m.on('click', () => openPlace(p.id, { fromMap: true }));
+      // Un marqueur ouvre la fiche : adresse #/carte/<lieu>, le retour du téléphone referme la fiche.
+      m.on('click', () => navigate('carte/' + p.id, { state: { f: 1 } }));
       m.addTo(map);
       markers[p.id] = { marker: m, place: p };
     });
@@ -289,8 +449,8 @@
     mapEl.addEventListener('blur', () => map.scrollWheelZoom.disable(), true);
   }
 
-  // La carte (Leaflet, les tuiles et les 63 marqueurs) ne se charge qu'à l'approche de sa
-  // section : rien de tout cela ne pèse sur le premier affichage du téléphone.
+  // La carte (Leaflet, les tuiles et les 63 marqueurs) ne se charge qu'à l'ouverture de
+  // la vue Carte : rien de tout cela ne pèse sur l'accueil ni sur les autres vues.
   let mapStarted = false, mapLoading = false;
   function ensureMap() {
     if (mapStarted || mapLoading) return;
@@ -330,7 +490,7 @@
     });
   }
 
-  function padBounds(zoom) {
+  function padBounds() {
     return isMobile() ? { paddingTopLeft: [24, 84], paddingBottomRight: [24, 24] } : { paddingTopLeft: [48, 96], paddingBottomRight: [48, 48] };
   }
   function fitHome(animate) {
@@ -348,7 +508,7 @@
     map.flyToBounds(b, Object.assign({ animate: !reduceMotion, duration: 0.9, maxZoom: 11 }, padBounds()));
   }
 
-  // Met en évidence un jour (pastilles, timeline, marqueurs, tracé) sans déplacer la carte.
+  // Met en évidence un jour (pastilles, marqueurs, tracé) sans déplacer la carte.
   function highlightDay(n) {
     state.day = n;
     const num = n === 'all' ? 'all' : Number(n);
@@ -360,9 +520,10 @@
       const target = activeChip.offsetLeft - stripDays.clientWidth / 2 + activeChip.offsetWidth / 2;
       stripDays.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
     }
-    const ids = num === 'all' ? null : (jourByN[num] ? jourByN[num].lieux : []);
-    $$('.jour').forEach(a => a.classList.toggle('is-current', num !== 'all' && Number(a.dataset.jour) === num));
+    // La bande de l'Itinéraire signale le jour lu sur la carte.
+    $$('.chip--jour', dayStrip).forEach(c => c.classList.toggle('is-read', num !== 'all' && Number(c.dataset.jour) === num));
 
+    const ids = num === 'all' ? null : (jourByN[num] ? jourByN[num].lieux : []);
     LIEUX.forEach(p => {
       const el = markerEl(p.id);
       if (!el) return;
@@ -383,9 +544,8 @@
 
   function selectDay(n, opts) {
     opts = opts || {};
-    state.touched = true;
     const num = n === 'all' ? 'all' : Number(n);
-    if (state.place && opts.closeCard !== false) closeFiche();
+    if (state.place && opts.closeCard !== false) closeFicheSilent();
     ensureMap();
     highlightDay(num);
     if (!map) return;
@@ -394,7 +554,7 @@
   }
 
   // Clic sur une pastille de jour ou sur "Tout le voyage" (qui recentre aussi la carte).
-  $('#mapbox').addEventListener('click', ev => {
+  mapbox.addEventListener('click', ev => {
     const chip = ev.target.closest('.chip');
     if (chip) selectDay(chip.dataset.jour);
   });
@@ -416,11 +576,20 @@
     legend.dataset.open = open ? 'true' : 'false';
   });
 
-  /* ---------- 11. Fiche lieu ---------- */
-  const fiche = $('#fiche');
-  const mapbox = $('#mapbox');
-  let lastFocused = null;
+  // Vue Carte : sans lieu dans l'adresse, on montre le voyage entier ;
+  // avec un lieu (#/carte/<lieu>), sa fiche s'ouvre.
+  function showCarte(lieu) {
+    ensureMap();
+    if (lieu) {
+      if (state.place !== lieu) openPlace(lieu, { fromRoute: true });
+      return;
+    }
+    if (state.place) closeFicheSilent({ noFocus: true });
+    if (state.day !== 'all') selectDay('all');
+    else if (map && state.mapReady) highlightDay('all');
+  }
 
+  /* ---------- 12. Fiche lieu ---------- */
   function flyToPlace(p, zoom) {
     if (!map) return;
     const z = Math.round(Math.min(Math.max(zoom || 12, 10), 14));
@@ -430,8 +599,8 @@
     map.flyTo(target, z, { animate: !reduceMotion, duration: 0.85 });
   }
 
-  function wikiBlock(p) {
-    if (!p.wiki) return '<h4 class="fiche__h">Wikipédia</h4><p class="fiche__foot">Aucun article vérifié correspondant à ce lieu sur Wikipédia (francophone ou hispanophone).</p>';
+  function wikiInner(p) {
+    if (!p.wiki) return '<p class="fiche__foot">Aucun article vérifié correspondant à ce lieu sur Wikipédia (francophone ou hispanophone).</p>';
     const w = p.wiki;
     const langName = w.langue === 'fr' ? 'Wikipédia francophone' : 'Wikipédia hispanophone';
     return '<div class="fiche__wiki">' +
@@ -453,17 +622,19 @@
   }
 
   function renderFiche(p) {
-    const cat = CATS[primaryCat(p)] || CATS.site;
     const tags = [];
     (p.cat || []).forEach(k => { if (CATS[k]) tags.push('<span class="ftag" style="--c:' + CATS[k].color + '"><i></i>' + esc(CATS[k].label) + '</span>'); });
     if (p.bonus) tags.push('<span class="ftag ftag--bonus"><i></i>Bonus optionnel</span>');
     if (p.option) tags.push('<span class="ftag ftag--bonus"><i></i>Option « si souhaité »</span>');
     const c = p.credit || {};
+    // Seul chemin vers un jour depuis la fiche : les puces ci-dessous, tout de suite après les faits.
     const jours = p.jours.map(n => {
       const j = jourByN[n];
-      return '<button type="button" class="jchip" data-gojour="' + n + '" style="--ec:' + EC[j.etape] + '"><b>J' + n + '</b> ' + esc(j.titre) + '</button>';
+      return '<a class="jchip" href="#/jour/' + n + '" style="--ec:' + EC[j.etape] + '"><b>J' + n + '</b> ' + esc(j.titre) + '</a>';
     }).join('');
     const srcNote = coordSourceNote(p);
+    const faits = (p.faits || []);
+    const hasWiki = !!p.wiki;
 
     fiche.innerHTML =
       '<div class="fiche__hero">' +
@@ -480,13 +651,11 @@
           '<dt>Région</dt><dd>' + esc(p.region) + '</dd>' +
           '<dt>Pays</dt><dd>' + esc(p.pays) + '</dd>' +
         '</dl>' +
-        // Seul chemin vers un jour depuis la fiche : les puces ci-dessous, tout de suite après les faits.
         '<h4 class="fiche__h">Dans l\'itinéraire</h4>' +
         '<div class="fiche__jours">' + jours + '</div>' +
         '<p class="fiche__resume">' + esc(p.resume) + '</p>' +
-        '<h4 class="fiche__h">Particularités</h4>' +
-        '<ul class="fiche__list">' + (p.faits || []).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
-        wikiBlock(p) +
+        (faits.length ? seg('faits', 'Particularités', faits.length, '<ul class="fiche__list">' + faits.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') : '') +
+        seg('wiki', 'Wikipédia', hasWiki ? 'Article' : 'Aucun article', wikiInner(p)) +
         '<p class="fiche__foot">Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">Wikimedia Commons</a> — ' + esc(c.auteur || '') + ', ' + esc(c.licence || '') + '.' + (srcNote ? ' ' + esc(srcNote) : '') + '</p>' +
       '</div>';
     fiche.dataset.lieu = p.id;
@@ -501,7 +670,6 @@
     lastFocused = document.activeElement;
     state.place = id;
     renderFiche(p);
-    fiche.scrollTop = 0;
     fiche.classList.add('is-open');
     fiche.setAttribute('aria-hidden', 'false');
     mapbox.classList.add('has-fiche');
@@ -518,87 +686,35 @@
     }
   }
 
-  function closeFiche() {
+  // Ferme la fiche sans toucher à l'historique (changement de vue).
+  function closeFicheSilent(opts) {
     if (!state.place) return;
     state.place = null;
     fiche.classList.remove('is-open');
     fiche.setAttribute('aria-hidden', 'true');
     mapbox.classList.remove('has-fiche');
     lockScroll(false);
-    if (map) {
-      LIEUX.forEach(p => { const el = markerEl(p.id); if (el) el.classList.remove('is-active'); });
-    }
-    if (lastFocused && document.contains(lastFocused) && !isMobile()) lastFocused.focus({ preventScroll: true });
+    if (map) LIEUX.forEach(p => { const el = markerEl(p.id); if (el) el.classList.remove('is-active'); });
+    if (!(opts && opts.noFocus) && lastFocused && document.contains(lastFocused) && !isMobile()) lastFocused.focus({ preventScroll: true });
+  }
+
+  // Fermeture demandée par l'utilisateur (croix, Échap) : on revient à l'adresse de la carte.
+  function closeFiche() {
+    if (!state.place) return;
+    if (history.state && history.state.f) { history.back(); return; } // l'entrée précédente est #/carte
+    navigate('carte', { replace: true });
   }
 
   fiche.addEventListener('click', ev => {
-    if (ev.target.closest('.fiche__close')) { closeFiche(); return; }
-    const jb = ev.target.closest('[data-gojour]');
-    if (jb) {
-      const n = Number(jb.dataset.gojour);
-      closeFiche();
-      goToJour(n);
-    }
+    if (ev.target.closest('.fiche__close')) closeFiche();
   });
-
-  // Aller à un jour précis dans la timeline.
-  function goToJour(n) {
-    const el = $('#jour-' + n);
-    if (!el) return;
-    if (map && jourByN[n]) highlightDay(n);
-    state.touched = true;
-    scrollToTarget(el, isMobile() ? null : 84);
-    el.classList.add('is-flash');
-    window.setTimeout(() => el.classList.remove('is-flash'), 1600);
-  }
-
-  // Clics dans la timeline : puce de lieu ou bouton "Voir sur la carte".
-  const timeline = $('#timeline');
-  timeline.addEventListener('click', ev => {
-    const chip = ev.target.closest('.pchip[data-lieu]');
-    if (chip) {
-      goToMapForPlace(chip.dataset.lieu);
-    }
-  });
-  function goToMapForPlace(id) {
-    const p = byId[id];
-    if (!p) return;
-    // Si un jour est déjà sélectionné et contient le lieu, on le garde ; sinon on prend le premier jour du lieu.
-    let day = p.jours[0];
-    if (state.day !== 'all' && p.jours.indexOf(Number(state.day)) > -1) day = Number(state.day);
-    state.touched = true;
-    ensureMap();
-    highlightDay(day);
-    scrollToMap();
-    window.setTimeout(() => openPlace(id, { noFocus: true }), reduceMotion ? 10 : 80);
-  }
-  // Amène la carte (et non le titre de la section) en haut de l'écran, sans animation :
-  // un défilement fluide sur plusieurs milliers de pixels serait interrompu par l'ouverture de la fiche.
-  function scrollToMap() {
-    // Sur mobile, la barre supérieure (60 px) reste visible après un saut : on laisse la place
-    // à la bande des jours pour qu'elle ne passe pas dessous.
-    const y = mapbox.getBoundingClientRect().top + window.scrollY - (isMobile() ? 68 : 78);
-    jumpTo(y);
-  }
-
-  /* ---------- 12. Jour en cours de lecture : repère discret sur sa pastille ---------- */
-  if ('IntersectionObserver' in window) {
-    const readObs = new IntersectionObserver(entries => {
-      entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        state.readDay = Number(en.target.dataset.jour);
-        $$('.chip--jour', stripDays).forEach(c => c.classList.toggle('is-read', Number(c.dataset.jour) === state.readDay));
-      });
-    }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
-    $$('.jour').forEach(el => readObs.observe(el));
-  }
 
   /* ---------- 13. Galerie + visionneuse ---------- */
   const PATTERN = ['big', 'tall', '', 'wide', '', 'tall', '', 'wide', 'tall', 'big', '', '', 'wide', 'tall', '', 'big', '', 'tall'];
   const galItems = GALERIE.map(id => byId[id]).filter(Boolean);
   $('#mosaic').innerHTML = galItems.map((p, i) =>
     '<button type="button" class="mosaic__item ' + (PATTERN[i % PATTERN.length] || '') + '" data-gal="' + i + '" aria-label="Agrandir la photo : ' + esc(p.nom) + '">' +
-      '<img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:760px) 50vw, 25vw" alt="' + esc(p.nom + ' — ' + (p.soustitre || '')) + '" loading="lazy" decoding="async">' +
+      '<img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:760px) 33vw, 25vw" alt="' + esc(p.nom + ' — ' + (p.soustitre || '')) + '" loading="lazy" decoding="async">' +
       '<span class="mosaic__plus" aria-hidden="true">+</span>' +
       '<span class="mosaic__cap"><strong>' + esc(p.nom) + '</strong><span>' + esc(p.soustitre || '') + ' · ' + esc((p.credit || {}).auteur || '') + '</span></span>' +
     '</button>'
@@ -625,18 +741,19 @@
     lockScroll(true);
     $('#lbClose').focus();
   }
-  function lbClose() {
+  function lbClose(silent) {
+    if (lightbox.hidden) return;
     lightbox.hidden = true;
     lockScroll(false);
     lbImg.removeAttribute('srcset');
     lbImg.src = '';
-    if (lbReturn && document.contains(lbReturn)) lbReturn.focus();
+    if (!silent && lbReturn && document.contains(lbReturn) && lbReturn.offsetParent !== null) lbReturn.focus();
   }
   $('#mosaic').addEventListener('click', ev => {
     const btn = ev.target.closest('.mosaic__item');
     if (btn) lbOpen(Number(btn.dataset.gal));
   });
-  $('#lbClose').addEventListener('click', lbClose);
+  $('#lbClose').addEventListener('click', () => lbClose());
   $('#lbPrev').addEventListener('click', () => lbShow(galIndex - 1));
   $('#lbNext').addEventListener('click', () => lbShow(galIndex + 1));
   let lbSwipeAt = 0;
@@ -691,58 +808,61 @@
     }
   });
 
-  /* ---------- 14. Pratique ---------- */
+  /* ---------- 14. Pratique (onglets) ---------- */
+  const TAB_LABEL = { reservations: 'Réservations', checklist: 'Checklist', bonus: 'Bonus', contacts: 'Contacts', credits: 'Crédits' };
+  function tabPanel(tab, html) {
+    return '<div class="pratique__block ptab" id="ptab-' + tab + '" data-tab="' + tab + '" role="region" aria-label="' + TAB_LABEL[tab] + '" hidden>' + html + '</div>';
+  }
   function renderPratique() {
     const P = PRATIQUE;
-    let h = '';
 
     // Réservations
-    h += '<div class="pratique__block" id="reservations"><p class="kicker">Avant de partir</p><h3 class="sub">Réservations &amp; pré-départ</h3><p class="sublead">Ce qu\'il faut vérifier, réserver ou acheter avant le départ, avec les montants et les sites indiqués dans le roadbook.</p><div class="resa">';
+    let resa = '<p class="kicker">Avant de partir</p><h2 class="sub">Réservations &amp; pré-départ</h2><p class="sublead">Ce qu\'il faut vérifier, réserver ou acheter avant le départ, avec les montants et les sites indiqués dans le roadbook.</p><div class="resa">';
     (P.reservations || []).forEach(r => {
       const warn = /^à /i.test(r.statut);
-      h += '<div class="resa__item"><div class="resa__top"><span class="resa__quand">' + esc(r.quand || '') + '</span><span class="statut' + (warn ? ' statut--warn' : '') + '">' + esc(r.statut) + '</span></div><h4>' + esc(r.titre) + '</h4><p>' + esc(r.detail) + '</p>' + (r.lien ? '<a href="' + esc(r.lien.url) + '" target="_blank" rel="noopener">' + esc(r.lien.label) + ' ↗</a>' : '') + '</div>';
+      resa += '<div class="resa__item"><div class="resa__top"><span class="resa__quand">' + esc(r.quand || '') + '</span><span class="statut' + (warn ? ' statut--warn' : '') + '">' + esc(r.statut) + '</span></div><h3>' + esc(r.titre) + '</h3><p>' + esc(r.detail) + '</p>' + (r.lien ? '<a href="' + esc(r.lien.url) + '" target="_blank" rel="noopener">' + esc(r.lien.label) + ' ↗</a>' : '') + '</div>';
     });
-    h += '</div></div>';
+    resa += '</div>';
 
     // Checklist
-    h += '<div class="pratique__block" id="checklist"><p class="kicker">Checklist</p><h3 class="sub">Pré-départ &amp; sac du camper</h3><p class="sublead">Cochez au fil des préparatifs : l\'état est enregistré dans ce navigateur.</p><div class="check">';
+    let check = '<p class="kicker">Checklist</p><h2 class="sub">Pré-départ &amp; sac du camper</h2><p class="sublead">Cochez au fil des préparatifs : l\'état est enregistré dans ce navigateur.</p><div class="check">';
     (P.checklist || []).forEach((g, gi) => {
-      h += '<div class="check__group"><h4>' + esc(g.groupe) + '</h4><p class="check__progress" data-prog="' + gi + '"></p><ul class="check__list">';
+      check += '<div class="check__group"><h3>' + esc(g.groupe) + '</h3><p class="check__progress" data-prog="' + gi + '"></p><ul class="check__list">';
       g.items.forEach((it, ii) => {
         const key = 'c' + gi + '-' + ii;
-        h += '<li><label><input type="checkbox" data-check="' + key + '"><span>' + esc(it) + '</span></label></li>';
+        check += '<li><label><input type="checkbox" data-check="' + key + '"><span>' + esc(it) + '</span></label></li>';
       });
-      h += '</ul></div>';
+      check += '</ul></div>';
     });
-    h += '</div></div>';
+    check += '</div>';
 
     // Bonus & options
-    h += '<div class="pratique__block" id="bonus"><div class="suggest"><div class="suggest__head"><span class="suggest__badge">Suggestions</span><h3 class="sub">Bonus optionnels &amp; options « si souhaité »</h3></div><p class="sublead">Ces détours ne font pas partie de l\'itinéraire de base : le roadbook les propose « en bonus » ou « si souhaité ». À décider sur place, selon le temps et l\'énergie du jour.</p><div class="suggest__grid">';
+    let bonus = '<div class="suggest"><div class="suggest__head"><span class="suggest__badge">Suggestions</span><h2 class="sub">Bonus optionnels &amp; options « si souhaité »</h2></div><p class="sublead">Ces détours ne font pas partie de l\'itinéraire de base : le roadbook les propose « en bonus » ou « si souhaité ». À décider sur place, selon le temps et l\'énergie du jour.</p><div class="suggest__grid">';
     (P.bonus || []).forEach(b => {
-      h += '<article class="bonus-card"><span class="bonus-card__n">Bonus optionnel ' + b.n + '</span><h4>' + esc(b.titre) + '</h4><p class="bonus-card__quand">' + esc(b.quand) + '</p><p>' + esc(b.detail) + '</p><p class="bonus-card__plus">' + esc(b.plus) + '</p><button type="button" class="btn btn--line btn--sm" data-lieu-go="' + b.lieu + '">Voir sur la carte</button></article>';
+      bonus += '<details class="seg seg--bonus bonus-card"><summary><span class="seg__t"><span class="bonus-card__n">Bonus optionnel ' + b.n + '</span> ' + esc(b.titre) + '</span></summary><div class="seg__body"><p class="bonus-card__quand">' + esc(b.quand) + '</p><p>' + esc(b.detail) + '</p><p class="bonus-card__plus">' + esc(b.plus) + '</p><button type="button" class="btn btn--line btn--sm" data-lieu-go="' + b.lieu + '">Voir sur la carte</button></div></details>';
     });
-    h += '</div><div class="suggest__options"><h4>Options « si souhaité »</h4><ul class="opt-list">';
+    bonus += '</div><div class="suggest__options"><h3>Options « si souhaité »</h3><ul class="opt-list">';
     (P.options || []).forEach(o => {
-      h += '<li><button type="button" data-lieu-go="' + o.lieu + '">' + esc(o.titre) + '</button><em>' + esc(o.quand) + ' · ' + esc(o.plus) + '</em></li>';
+      bonus += '<li><button type="button" data-lieu-go="' + o.lieu + '">' + esc(o.titre) + '</button><em>' + esc(o.quand) + ' · ' + esc(o.plus) + '</em></li>';
     });
-    h += '</ul></div></div></div>';
+    bonus += '</ul></div></div>';
 
     // Contacts
-    h += '<div class="pratique__block" id="contacts"><p class="kicker">Contacts</p><h3 class="sub">Numéros d\'urgence &amp; contacts utiles</h3><p class="sublead">Sur un téléphone, les numéros et l\'adresse de courriel sont cliquables.</p><div class="contacts">';
+    let contacts = '<p class="kicker">Contacts</p><h2 class="sub">Numéros d\'urgence &amp; contacts utiles</h2><p class="sublead">Sur un téléphone, les numéros et l\'adresse de courriel sont cliquables.</p><div class="contacts">';
     (P.contacts || []).forEach(g => {
-      h += '<div class="contacts__group"><h4>' + esc(g.groupe) + '</h4><ul>';
+      contacts += '<div class="contacts__group"><h3>' + esc(g.groupe) + '</h3><ul>';
       g.items.forEach(it => {
         const link = it.tel ? '<a href="tel:' + esc(it.tel) + '">' + esc(it.valeur) + '</a>' : it.mail ? '<a href="mailto:' + esc(it.mail) + '">' + esc(it.valeur) + '</a>' : '<a>' + esc(it.valeur) + '</a>';
-        h += '<li><span>' + esc(it.label) + '</span>' + link + '</li>';
+        contacts += '<li><span>' + esc(it.label) + '</span>' + link + '</li>';
       });
-      h += '</ul></div>';
+      contacts += '</ul></div>';
     });
-    h += '</div></div>';
+    contacts += '</div>';
 
     // Sources et crédits
     const withWiki = LIEUX.filter(p => p.wiki);
     const withImg = LIEUX.filter(p => p.credit);
-    h += '<div class="pratique__block" id="credits"><p class="kicker">Sources &amp; crédits</p><h3 class="sub">D\'où viennent les textes, les photos et la carte</h3><div class="credits">' +
+    const credits = '<p class="kicker">Sources &amp; crédits</p><h2 class="sub">D\'où viennent les textes, les photos et la carte</h2><div class="credits">' +
       '<p><b>Roadbook.</b> Toutes les dates, étapes, distances, horaires, prix, coordonnées GPS, bivouacs et contacts viennent du roadbook « Patagonie en truck camper » de Martin Pomerleau (courriel du 21 décembre 2026). Les descriptions éditoriales les reprennent sans les modifier. Les bonus optionnels et options sont signalés par un losange pointillé et la mention « Bonus optionnel » ou « Option ».</p>' +
       '<p><b>Wikipédia &amp; Wikidata.</b> ' + withWiki.length + ' lieux sont associés à un article Wikipédia (francophone en priorité, hispanophone sinon) dont les coordonnées ont été vérifiées par l\'API pour le même lieu. Les extraits sont repris sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>, avec un lien vers l\'article original dans chaque fiche. Wikidata fournit l\'identification des entités (QID) et quelques coordonnées manquantes.</p>' +
       '<p><b>Photos.</b> Toutes les photos sont des photographies réelles sous licence libre provenant de Wikimedia Commons, retéléchargées et converties en WebP dans <code>assets/img/</code>. Aucune image n\'est générée par IA. Chaque photo est créditée (auteur, licence, page Commons) dans sa fiche, dans la galerie et ci-dessous.</p>' +
@@ -754,11 +874,23 @@
       '<details><summary>Articles Wikipédia utilisés (' + withWiki.length + ')</summary><ul>' +
       withWiki.map(p => '<li><b>' + esc(p.nom) + '</b> — « ' + esc(p.wiki.titre) + ' », Wikipédia ' + (p.wiki.langue === 'fr' ? 'francophone' : 'hispanophone') + ' · <a href="' + esc(p.wiki.url) + '" target="_blank" rel="noopener">article</a></li>').join('') +
       '</ul></details>' +
-      '</div></div>';
+      '</div>';
 
-    $('#pratiqueContent').innerHTML = h;
+    $('#pratiqueContent').innerHTML =
+      tabPanel('reservations', resa) + tabPanel('checklist', check) + tabPanel('bonus', bonus) + tabPanel('contacts', contacts) + tabPanel('credits', credits);
   }
   renderPratique();
+
+  function showPratique(tab) {
+    if (PRATIQUE_TABS.indexOf(tab) < 0) tab = 'reservations';
+    const changed = state.tab !== tab;
+    state.tab = tab;
+    $$('.ptab', $('#pratiqueContent')).forEach(p => { p.hidden = p.dataset.tab !== tab; });
+    $$('#pratiqueTabs a').forEach(a => {
+      if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (changed) jumpTo(0);
+  }
 
   // Checklist : persistance locale
   const CHECK_KEY = 'patagonie-truck-camper-checklist-v1';
@@ -766,7 +898,7 @@
   try { checked = JSON.parse(localStorage.getItem(CHECK_KEY) || '{}') || {}; } catch (e) { checked = {}; }
   function updateProgress() {
     (PRATIQUE.checklist || []).forEach((g, gi) => {
-      const inputs = $$('input[data-check^="c' + gi + '-"]');
+      const inputs = $$('input[data-check^="c' + gi + '"]');
       const done = inputs.filter(i => i.checked).length;
       const el = $('[data-prog="' + gi + '"]');
       if (el) el.innerHTML = '<b>' + done + '</b> / ' + inputs.length + ' fait' + (done > 1 ? 's' : '');
@@ -785,20 +917,17 @@
   // Boutons "Voir sur la carte" de la section Pratique
   $('#pratiqueContent').addEventListener('click', ev => {
     const b = ev.target.closest('[data-lieu-go]');
-    if (b && b.dataset.lieuGo) { selectDay('all', { closeCard: false }); goToMapForPlace(b.dataset.lieuGo); }
+    if (b && b.dataset.lieuGo) {
+      state.touched = true;
+      state.day = 'all';
+      navigate('carte/' + b.dataset.lieuGo, { state: { f: 1 } });
+    }
   });
 
   /* ---------- 15. Démarrage ---------- */
   function start() {
-    if ('IntersectionObserver' in window) {
-      const mapObs = new IntersectionObserver(entries => {
-        if (entries.some(en => en.isIntersecting)) { mapObs.disconnect(); ensureMap(); }
-      }, { rootMargin: '700px 0px' });
-      mapObs.observe(mapEl);
-    } else ensureMap();
     observeReveals();
-    $$('a[href^="#"]').forEach(a => a.addEventListener('click', onAnchorClick));
-    onScroll();
+    applyRoute();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
