@@ -39,9 +39,9 @@
 
   <div class="menu" id="menuOverlay" hidden>
     <nav aria-label="Menu">
-      <a href="#/jour/1" data-nav="itineraire"><span>01</span>Itinéraire</a>
-      <a href="#/galerie" data-nav="galerie"><span>02</span>Galerie</a>
-      <a href="#/pratique" data-nav="pratique"><span>03</span>Pratique</a>
+      <a href="#/jour/1" data-nav="itineraire">Itinéraire</a>
+      <a href="#/galerie" data-nav="galerie">Galerie</a>
+      <a href="#/pratique" data-nav="pratique">Pratique</a>
     </nav>
     <p class="menu__foot">Santiago → Punta Arenas · 24 décembre 2026 – 11 janvier 2027</p>
   </div>
@@ -59,8 +59,7 @@
           <h1 class="hero__title" data-reveal>Patagonie<br><em>en truck camper</em></h1>
           <p class="hero__lede" data-reveal>De Santiago à Punta Arenas, du 24 décembre 2026 au 11 janvier 2027. Un camper, la Ruta 40, les glaciers, les lacs turquoise et le vent du bout du monde.</p>
           <div class="hero__actions" data-reveal>
-            <a class="btn btn--paper" href="#/carte">Explorer la carte</a>
-            <a class="btn btn--ghost" href="#/jour/1">Lire l'itinéraire</a>
+            <a class="btn btn--paper" href="#/jour/1">Lire l'itinéraire</a>
           </div>
         </div>
         <dl class="hero__stats" data-reveal>
@@ -75,9 +74,7 @@
       <!-- ============ LE VOYAGE (sur l'accueil) ============ -->
       <section class="intro" id="intro">
         <div class="wrap">
-          <div class="intro__grid">
-            <p class="kicker" data-reveal>Le voyage</p>
-            <div class="intro__text">
+          <div class="intro__text">
               <h2 class="display" data-reveal>De la capitale chilienne au bout du monde, en dix-neuf jours.</h2>
               <details class="more" data-reveal>
                 <summary><span>Le voyage en détail</span></summary>
@@ -88,7 +85,6 @@
                   <p class="intro__note">Chaque nuit se fait en bivouac gratuit, sauf mention contraire. Les distances et les horaires sont ceux du roadbook de Martin Pomerleau (21 décembre 2026).</p>
                 </div>
               </details>
-            </div>
           </div>
 
           <div class="chiffres" data-reveal>
@@ -99,11 +95,6 @@
           </div>
 
           <div class="etapes" id="etapes" aria-label="Les trois étapes"></div>
-
-          <nav class="joursidx" aria-label="Les 19 jours de l'itinéraire">
-            <p class="kicker">Les 19 jours</p>
-            <div class="joursidx__grid" id="joursIdx"></div>
-          </nav>
         </div>
       </section>
     </section>
@@ -113,7 +104,6 @@
       <section class="itineraire" id="itineraire" aria-label="Itinéraire jour par jour">
         <div class="wrap">
           <header class="sechead sechead--itin">
-            <p class="kicker">Itinéraire</p>
             <h1 class="display">Jour par jour, du 24 décembre au 11 janvier</h1>
           </header>
 
@@ -131,7 +121,6 @@
       <section class="carte" id="carte" aria-label="Carte interactive">
         <div class="wrap">
           <header class="sechead sechead--carte">
-            <p class="kicker">Carte interactive</p>
             <h1 class="display">Le voyage, lieu par lieu</h1>
             <p class="lead sechead__lead">Tous les lieux du roadbook : bivouacs, parcs, randonnées, miradors, traversiers et frontières. Choisissez un jour, ou touchez un marqueur pour ouvrir sa fiche.</p>
           </header>
@@ -150,7 +139,7 @@
                 <span>Légende</span><span class="legend__chev" aria-hidden="true"></span>
               </button>
               <div class="legend__body" id="legendBody">
-                <ul id="legendList"></ul>
+                <ul id="legendList" aria-label="Catégories de lieux"></ul>
                 <p class="legend__hint"><span class="lg-icon lg-icon--bonus" aria-hidden="true"></span>Losange pointillé : bonus optionnel ou option « si souhaité »</p>
               </div>
             </div>
@@ -167,7 +156,6 @@
       <section class="galerie" id="galerie" aria-label="Galerie photographique">
         <div class="wrap">
           <header class="sechead sechead--light">
-            <p class="kicker kicker--light">Galerie</p>
             <h1 class="display">Photos du voyage</h1>
             <p class="lead sechead__lead">Des araucarias aux glaciers, des marbres turquoise au détroit de Magellan. Photos sous licence libre, créditées à chaque image.</p>
           </header>
@@ -181,7 +169,6 @@
       <section class="pratique" id="pratique" aria-label="Informations pratiques">
         <div class="wrap">
           <header class="sechead sechead--pratique">
-            <p class="kicker">Pratique</p>
             <h1 class="display">Préparer le voyage</h1>
             <p class="lead sechead__lead">Réservations, checklist, contacts et numéros d'urgence, puis les bonus et options clairement séparés du programme confirmé.</p>
           </header>

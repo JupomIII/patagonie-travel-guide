@@ -57,7 +57,7 @@
 
   // state.view : vue affichée ; state.jour : jour affiché dans l'Itinéraire ;
   // state.day : jour sélectionné sur la carte ('all' ou numéro) ; state.place : fiche ouverte.
-  const state = { day: 'all', place: null, cats: new Set(CAT_ORDER), view: null, jour: null, tab: null, mapReady: false };
+  const state = { day: 'all', place: null, view: null, jour: null, tab: null, mapReady: false };
   let currentRoute = null;
 
   // Verrouille le défilement de la page (fiche, galerie, menu). Le corps passe en position
@@ -296,17 +296,12 @@
     const p = byId[e.image];
     const j1 = e.jours[0], j2 = e.jours[e.jours.length - 1];
     return '<a class="etape-card" href="#/jour/' + j1 + '" data-reveal aria-label="Étape ' + ROMAIN[e.id] + ' : ' + esc(e.titre) + ' — lire à partir du jour ' + j1 + '">' +
-      '<div class="etape-card__fig"><img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:900px) 96px, 30vw" alt="' + esc(p.nom) + '" loading="lazy" decoding="async"><span class="etape-card__num">Étape ' + ROMAIN[e.id] + '</span></div>' +
-      '<p class="etape-card__dates">' + esc(e.dates) + ' · ' + e.jours.length + ' jours</p>' +
+      '<div class="etape-card__fig"><img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:900px) 96px, 30vw" alt="' + esc(p.nom) + '" loading="lazy" decoding="async"></div>' +
+      '<p class="etape-card__dates">Étape ' + ROMAIN[e.id] + ' · ' + esc(e.dates) + ' · ' + e.jours.length + ' jours</p>' +
       '<h3>' + esc(e.titre) + '</h3>' +
       '<span class="etape-card__link">Jours ' + j1 + ' à ' + j2 + '</span>' +
       '</a>';
   }).join('');
-
-  // Les 19 jours : un lien direct vers chaque jour de l'Itinéraire.
-  $('#joursIdx').innerHTML = JOURS.map(j =>
-    '<a class="dchip" href="#/jour/' + j.n + '" data-etape="' + j.etape + '" title="' + esc(j.dateLong + ' — ' + j.titre) + '" aria-label="Jour ' + j.n + ' : ' + esc(j.titre) + '">J' + j.n + '</a>'
-  ).join('');
 
   /* ---------- 10. Itinéraire : un seul jour affiché à la fois ---------- */
   const jourView = $('#jourView');
@@ -339,15 +334,15 @@
       next = '<div class="jour__next jour__next--fin"><span>Fin du voyage</span><b>Punta Arenas</b> <em>restitution du truck camper et vol retour</em></div>';
     }
     let segs = '';
+    const block = (cls, titre, body) => '<div class="dayblock dayblock--' + cls + '"><h3 class="dayblock__h">' + titre + '</h3>' + body + '</div>';
     if ((j.activites || []).length) {
-      segs += seg('prog', 'Au programme', j.activites.length + ' étapes', '<ul class="prog">' + j.activites.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>');
+      segs += block('prog', 'Au programme', '<ul class="prog">' + j.activites.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>');
     }
-    if (j.alerte) segs += seg('alerte', 'À la douane', '', '<p>' + esc(j.alerte) + '</p>');
-    if (j.bonus) segs += seg('bonus', 'Bonus optionnel', '', '<p>' + esc(j.bonus) + '</p>');
-    if (j.option) segs += seg('option', 'Option « si souhaité »', '', '<p>' + esc(j.option) + '</p>');
-    if (j.bivouac) segs += seg('bivouac', 'Nuit · bivouac', '', '<p>' + esc(j.bivouac) + '</p>');
+    if (j.alerte) segs += block('alerte', 'À la douane', '<p>' + esc(j.alerte) + '</p>');
+    if (j.bonus) segs += block('bonus', 'Bonus optionnel', '<p>' + esc(j.bonus) + '</p>');
+    if (j.option) segs += block('option', 'Option « si souhaité »', '<p>' + esc(j.option) + '</p>');
+    if (j.bivouac) segs += block('bivouac', 'Nuit · bivouac', '<p>' + esc(j.bivouac) + '</p>');
 
-    const prev = jourByN[j.n - 1], nxt = jourByN[j.n + 1];
     return '<article class="jour" id="jour-' + j.n + '" data-jour="' + j.n + '" style="--ec:' + EC[j.etape] + '">' +
         '<div class="jour__rail">' +
           '<span class="jour__num"><small>Jour</small>' + pad(j.n) + '</span>' +
@@ -362,11 +357,7 @@
           '<div class="jour__segs">' + segs + '</div>' +
           next +
         '</div>' +
-      '</article>' +
-      '<nav class="daynav" aria-label="Jour précédent ou suivant">' +
-        (prev ? '<a class="daynav__btn" href="#/jour/' + prev.n + '" rel="prev"><small>Jour précédent</small><b>← Jour ' + prev.n + '</b></a>' : '<span class="daynav__ph" aria-hidden="true"></span>') +
-        (nxt ? '<a class="daynav__btn daynav__btn--next" href="#/jour/' + nxt.n + '" rel="next"><small>Jour suivant</small><b>Jour ' + nxt.n + ' →</b></a>' : '') +
-      '</nav>';
+      '</article>';
   }
   function renderJour(n) {
     jourView.innerHTML = jourHTML(jourByN[n]);
@@ -410,7 +401,6 @@
   jourView.addEventListener('click', ev => {
     const chip = ev.target.closest('.pchip[data-lieu]');
     if (!chip) return;
-    state.touched = true;
     state.day = state.jour || 'all';
     navigate('carte/' + chip.dataset.lieu, { state: { f: 1 } });
   });
@@ -468,7 +458,6 @@
     map.fitBounds(homeBounds, { padding: [40, 40] });
     if (isMobile()) map.setZoom(Math.max(map.getZoom() - 1, 4));
     state.mapReady = true;
-    applyFilters();
 
     // Molette : activée après un clic sur la carte, désactivée quand on la quitte.
     map.on('click focus', () => map.scrollWheelZoom.enable());
@@ -500,22 +489,16 @@
   const stripDays = $('#stripDays');
   stripDays.innerHTML = JOURS.map(j => '<button type="button" class="chip chip--jour" data-jour="' + j.n + '" data-etape="' + j.etape + '" title="' + esc(j.dateLong + ' — ' + j.titre) + '" aria-label="Jour ' + j.n + ' : ' + esc(j.titre) + '">J' + j.n + '</button>').join('');
 
+  // Légende : un simple repère de lecture (couleur et pictogramme de chaque catégorie), sans filtre.
   const legendList = $('#legendList');
   legendList.innerHTML = CAT_ORDER.map(k => {
     const c = CATS[k];
-    const n = LIEUX.filter(p => primaryCat(p) === k).length;
-    return '<li><button type="button" class="lg" data-cat="' + k + '" aria-pressed="true" style="--c:' + c.color + '"><span class="lg__dot">' + c.icon + '</span>' + esc(c.label) + '<span class="lg__count">' + n + '</span></button></li>';
+    return '<li class="lg"><span class="lg__dot" style="--c:' + c.color + '">' + c.icon + '</span>' + esc(c.label) + '</li>';
   }).join('');
 
   // L'élément DOM d'un marqueur n'existe qu'une fois la vue de la carte définie :
   // on le récupère à chaque fois via marker.getElement().
   const markerEl = id => { const m = markers[id]; return m ? m.marker.getElement() : null; };
-  function applyFilters() {
-    LIEUX.forEach(p => {
-      const el = markerEl(p.id);
-      if (el) el.classList.toggle('is-hidden', !state.cats.has(primaryCat(p)));
-    });
-  }
 
   function padBounds() {
     return isMobile() ? { paddingTopLeft: [24, 84], paddingBottomRight: [24, 24] } : { paddingTopLeft: [48, 96], paddingBottomRight: [48, 48] };
@@ -563,7 +546,6 @@
       o.line.setStyle(st);
       if (on) o.line.bringToFront();
     });
-    if (state.mapReady) applyFilters();
   }
 
   function selectDay(n, opts) {
@@ -583,15 +565,7 @@
     if (chip) selectDay(chip.dataset.jour);
   });
 
-  // Légende : filtres par catégorie et repli.
-  legendList.addEventListener('click', ev => {
-    const btn = ev.target.closest('.lg');
-    if (!btn) return;
-    const k = btn.dataset.cat;
-    if (state.cats.has(k)) state.cats.delete(k); else state.cats.add(k);
-    btn.setAttribute('aria-pressed', state.cats.has(k) ? 'true' : 'false');
-    applyFilters();
-  });
+  // Légende : simple repli sur téléphone.
   const legend = $('#legend'), legendToggle = $('#legendToggle');
   if (isMobile()) { legendToggle.setAttribute('aria-expanded', 'false'); legend.dataset.open = 'false'; }
   legendToggle.addEventListener('click', () => {
@@ -628,7 +602,6 @@
     const w = p.wiki;
     const langName = w.langue === 'fr' ? 'Wikipédia francophone' : 'Wikipédia hispanophone';
     return '<div class="fiche__wiki">' +
-      '<div class="wtag">' + esc(langName) + '</div>' +
       '<p>' + esc(w.extrait) + '</p>' +
       '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">Lire l\'article « ' + esc(w.titre) + ' » ↗</a>' +
       '<small>Extrait de l\'article « ' + esc(w.titre) + ' » sur ' + esc(langName) + ', sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>.' + (w.coordDist != null ? ' Article vérifié par ses coordonnées (à ' + String(w.coordDist).replace('.', ',') + ' km du lieu).' : '') + '</small>' +
@@ -646,10 +619,11 @@
   }
 
   function renderFiche(p) {
-    const tags = [];
-    (p.cat || []).forEach(k => { if (CATS[k]) tags.push('<span class="ftag" style="--c:' + CATS[k].color + '"><i></i>' + esc(CATS[k].label) + '</span>'); });
-    if (p.bonus) tags.push('<span class="ftag ftag--bonus"><i></i>Bonus optionnel</span>');
-    if (p.option) tags.push('<span class="ftag ftag--bonus"><i></i>Option « si souhaité »</span>');
+    // Catégories du lieu : une seule ligne de texte, sans pastilles.
+    const catBits = [];
+    (p.cat || []).forEach(k => { if (CATS[k]) catBits.push('<span><i style="background:' + CATS[k].color + '"></i>' + esc(CATS[k].label) + '</span>'); });
+    if (p.bonus) catBits.push('<span class="fiche__cat-bonus">Bonus optionnel</span>');
+    if (p.option) catBits.push('<span class="fiche__cat-bonus">Option « si souhaité »</span>');
     const c = p.credit || {};
     // Seul chemin vers un jour depuis la fiche : les puces ci-dessous, tout de suite après les faits.
     const jours = p.jours.map(n => {
@@ -667,7 +641,7 @@
         '<p class="fiche__credit">' + creditLine(p) + '</p>' +
       '</div>' +
       '<div class="fiche__body">' +
-        '<div class="fiche__tags">' + tags.join('') + '</div>' +
+        '<p class="fiche__cat">' + catBits.join('') + '</p>' +
         '<h3>' + esc(p.nom) + '</h3>' +
         (p.soustitre ? '<p class="fiche__sub">' + esc(p.soustitre) + '</p>' : '') +
         '<dl class="fiche__facts">' +
@@ -678,8 +652,8 @@
         '<h4 class="fiche__h">Dans l\'itinéraire</h4>' +
         '<div class="fiche__jours">' + jours + '</div>' +
         '<p class="fiche__resume">' + esc(p.resume) + '</p>' +
-        (faits.length ? seg('faits', 'Particularités', faits.length, '<ul class="fiche__list">' + faits.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') : '') +
-        seg('wiki', 'Wikipédia', hasWiki ? 'Article' : 'Aucun article', wikiInner(p)) +
+        (faits.length ? seg('faits', 'Particularités', '', '<ul class="fiche__list">' + faits.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') : '') +
+        seg('wiki', 'Wikipédia', '', wikiInner(p)) +
         '<p class="fiche__foot">Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">Wikimedia Commons</a> — ' + esc(c.auteur || '') + ', ' + esc(c.licence || '') + '.' + (srcNote ? ' ' + esc(srcNote) : '') + '</p>' +
       '</div>';
     fiche.dataset.lieu = p.id;
@@ -832,24 +806,20 @@
     }
   });
 
-  /* ---------- 14. Pratique (onglets) ---------- */
-  const TAB_LABEL = { reservations: 'Réservations', checklist: 'Checklist', bonus: 'Bonus', contacts: 'Contacts', credits: 'Crédits' };
-  function tabPanel(tab, html) {
-    return '<div class="pratique__block ptab" id="ptab-' + tab + '" data-tab="' + tab + '" role="region" aria-label="' + TAB_LABEL[tab] + '" hidden>' + html + '</div>';
-  }
+  /* ---------- 14. Pratique : un onglet à la fois (une section courte) ---------- */
   function renderPratique() {
     const P = PRATIQUE;
 
     // Réservations
-    let resa = '<p class="kicker">Avant de partir</p><h2 class="sub">Réservations &amp; pré-départ</h2><p class="sublead">Ce qu\'il faut vérifier, réserver ou acheter avant le départ, avec les montants et les sites indiqués dans le roadbook.</p><div class="resa">';
+    let resa = '<section class="pratique__block ptab" id="pratique-reservations" data-tab="reservations" aria-label="Réservations" hidden><h2 class="sub">Réservations &amp; pré-départ</h2><p class="sublead">Ce qu\'il faut vérifier, réserver ou acheter avant le départ, avec les montants et les sites indiqués dans le roadbook.</p><div class="resa">';
     (P.reservations || []).forEach(r => {
       const warn = /^à /i.test(r.statut);
       resa += '<div class="resa__item"><div class="resa__top"><span class="resa__quand">' + esc(r.quand || '') + '</span><span class="statut' + (warn ? ' statut--warn' : '') + '">' + esc(r.statut) + '</span></div><h3>' + esc(r.titre) + '</h3><p>' + esc(r.detail) + '</p>' + (r.lien ? '<a href="' + esc(r.lien.url) + '" target="_blank" rel="noopener">' + esc(r.lien.label) + ' ↗</a>' : '') + '</div>';
     });
-    resa += '</div>';
+    resa += '</div></section>';
 
     // Checklist
-    let check = '<p class="kicker">Checklist</p><h2 class="sub">Pré-départ &amp; sac du camper</h2><p class="sublead">Cochez au fil des préparatifs : l\'état est enregistré dans ce navigateur.</p><div class="check">';
+    let check = '<section class="pratique__block ptab" id="pratique-checklist" data-tab="checklist" aria-label="Checklist" hidden><h2 class="sub">Pré-départ &amp; sac du camper</h2><p class="sublead">Cochez au fil des préparatifs : l\'état est enregistré dans ce navigateur.</p><div class="check">';
     (P.checklist || []).forEach((g, gi) => {
       check += '<div class="check__group"><h3>' + esc(g.groupe) + '</h3><p class="check__progress" data-prog="' + gi + '"></p><ul class="check__list">';
       g.items.forEach((it, ii) => {
@@ -858,21 +828,21 @@
       });
       check += '</ul></div>';
     });
-    check += '</div>';
+    check += '</div></section>';
 
     // Bonus & options
-    let bonus = '<div class="suggest"><div class="suggest__head"><span class="suggest__badge">Suggestions</span><h2 class="sub">Bonus optionnels &amp; options « si souhaité »</h2></div><p class="sublead">Ces détours ne font pas partie de l\'itinéraire de base : le roadbook les propose « en bonus » ou « si souhaité ». À décider sur place, selon le temps et l\'énergie du jour.</p><div class="suggest__grid">';
+    let bonus = '<section class="pratique__block ptab" id="pratique-bonus" data-tab="bonus" aria-label="Bonus et options" hidden><div class="suggest"><h2 class="sub">Bonus optionnels &amp; options « si souhaité »</h2><p class="sublead">Ces détours ne font pas partie de l\'itinéraire de base : le roadbook les propose « en bonus » ou « si souhaité ». À décider sur place, selon le temps et l\'énergie du jour.</p><div class="suggest__grid">';
     (P.bonus || []).forEach(b => {
-      bonus += '<details class="seg seg--bonus bonus-card"><summary><span class="seg__t"><span class="bonus-card__n">Bonus optionnel ' + b.n + '</span> ' + esc(b.titre) + '</span></summary><div class="seg__body"><p class="bonus-card__quand">' + esc(b.quand) + '</p><p>' + esc(b.detail) + '</p><p class="bonus-card__plus">' + esc(b.plus) + '</p><button type="button" class="btn btn--line btn--sm" data-lieu-go="' + b.lieu + '">Voir sur la carte</button></div></details>';
+      bonus += '<details class="seg seg--bonus bonus-card"><summary><span class="seg__t"><span class="bonus-card__n">Bonus optionnel ' + b.n + '</span> ' + esc(b.titre) + '</span></summary><div class="seg__body"><p class="bonus-card__quand">' + esc(b.quand) + '</p><p>' + esc(b.detail) + '</p><p class="bonus-card__plus">' + esc(b.plus) + '</p><a class="btn btn--line btn--sm" href="#/carte/' + esc(b.lieu) + '">Voir sur la carte</a></div></details>';
     });
     bonus += '</div><div class="suggest__options"><h3>Options « si souhaité »</h3><ul class="opt-list">';
     (P.options || []).forEach(o => {
-      bonus += '<li><button type="button" data-lieu-go="' + o.lieu + '">' + esc(o.titre) + '</button><em>' + esc(o.quand) + ' · ' + esc(o.plus) + '</em></li>';
+      bonus += '<li><a href="#/carte/' + esc(o.lieu) + '">' + esc(o.titre) + '</a><em>' + esc(o.quand) + ' · ' + esc(o.plus) + '</em></li>';
     });
-    bonus += '</ul></div></div>';
+    bonus += '</ul></div></div></section>';
 
     // Contacts
-    let contacts = '<p class="kicker">Contacts</p><h2 class="sub">Numéros d\'urgence &amp; contacts utiles</h2><p class="sublead">Sur un téléphone, les numéros et l\'adresse de courriel sont cliquables.</p><div class="contacts">';
+    let contacts = '<section class="pratique__block ptab" id="pratique-contacts" data-tab="contacts" aria-label="Contacts" hidden><h2 class="sub">Numéros d\'urgence &amp; contacts utiles</h2><p class="sublead">Sur un téléphone, les numéros et l\'adresse de courriel sont cliquables.</p><div class="contacts">';
     (P.contacts || []).forEach(g => {
       contacts += '<div class="contacts__group"><h3>' + esc(g.groupe) + '</h3><ul>';
       g.items.forEach(it => {
@@ -881,12 +851,12 @@
       });
       contacts += '</ul></div>';
     });
-    contacts += '</div>';
+    contacts += '</div></section>';
 
     // Sources et crédits
     const withWiki = LIEUX.filter(p => p.wiki);
     const withImg = LIEUX.filter(p => p.credit);
-    const credits = '<p class="kicker">Sources &amp; crédits</p><h2 class="sub">D\'où viennent les textes, les photos et la carte</h2><div class="credits">' +
+    const credits = '<section class="pratique__block ptab" id="pratique-credits" data-tab="credits" aria-label="Sources et crédits" hidden><h2 class="sub">D\'où viennent les textes, les photos et la carte</h2><div class="credits">' +
       '<p><b>Roadbook.</b> Toutes les dates, étapes, distances, horaires, prix, coordonnées GPS, bivouacs et contacts viennent du roadbook « Patagonie en truck camper » de Martin Pomerleau (courriel du 21 décembre 2026). Les descriptions éditoriales les reprennent sans les modifier. Les bonus optionnels et options sont signalés par un losange pointillé et la mention « Bonus optionnel » ou « Option ».</p>' +
       '<p><b>Wikipédia &amp; Wikidata.</b> ' + withWiki.length + ' lieux sont associés à un article Wikipédia (francophone en priorité, hispanophone sinon) dont les coordonnées ont été vérifiées par l\'API pour le même lieu. Les extraits sont repris sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>, avec un lien vers l\'article original dans chaque fiche. Wikidata fournit l\'identification des entités (QID) et quelques coordonnées manquantes.</p>' +
       '<p><b>Photos.</b> Toutes les photos sont des photographies réelles sous licence libre provenant de Wikimedia Commons, retéléchargées et converties en WebP dans <code>assets/img/</code>. Aucune image n\'est générée par IA. Chaque photo est créditée (auteur, licence, page Commons) dans sa fiche, dans la galerie et ci-dessous.</p>' +
@@ -898,18 +868,18 @@
       '<details><summary>Articles Wikipédia utilisés (' + withWiki.length + ')</summary><ul>' +
       withWiki.map(p => '<li><b>' + esc(p.nom) + '</b> — « ' + esc(p.wiki.titre) + ' », Wikipédia ' + (p.wiki.langue === 'fr' ? 'francophone' : 'hispanophone') + ' · <a href="' + esc(p.wiki.url) + '" target="_blank" rel="noopener">article</a></li>').join('') +
       '</ul></details>' +
-      '</div>';
+      '</div></section>';
 
-    $('#pratiqueContent').innerHTML =
-      tabPanel('reservations', resa) + tabPanel('checklist', check) + tabPanel('bonus', bonus) + tabPanel('contacts', contacts) + tabPanel('credits', credits);
+    $('#pratiqueContent').innerHTML = resa + check + bonus + contacts + credits;
   }
   renderPratique();
 
+  // Un onglet à la fois : la page reste courte. Chaque onglet a son adresse (#/pratique/checklist…).
   function showPratique(tab) {
     if (PRATIQUE_TABS.indexOf(tab) < 0) tab = 'reservations';
     const changed = state.tab !== tab;
     state.tab = tab;
-    $$('.ptab', $('#pratiqueContent')).forEach(p => { p.hidden = p.dataset.tab !== tab; });
+    $$('#pratiqueContent > section').forEach(p => { p.hidden = p.dataset.tab !== tab; });
     $$('#pratiqueTabs a').forEach(a => {
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -937,16 +907,6 @@
     });
   });
   updateProgress();
-
-  // Boutons "Voir sur la carte" de la section Pratique
-  $('#pratiqueContent').addEventListener('click', ev => {
-    const b = ev.target.closest('[data-lieu-go]');
-    if (b && b.dataset.lieuGo) {
-      state.touched = true;
-      state.day = 'all';
-      navigate('carte/' + b.dataset.lieuGo, { state: { f: 1 } });
-    }
-  });
 
   /* ---------- 15. Démarrage ---------- */
   dayStrip.addEventListener('scroll', () => updateStripHint(dayStrip), { passive: true });
