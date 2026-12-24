@@ -71,6 +71,18 @@
     window.scrollTo(0, Math.max(0, y));
     root.style.scrollBehavior = prev;
   }
+  // Le site gère lui-même la position de lecture (remise en haut au changement de vue ou de jour).
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignoré */ }
+
+  // Hauteur réelle de la barre du haut et de la bande des jours : sert aux positions collantes
+  // et aux marges de défilement, pour qu'aucun titre ne reste caché derrière les barres.
+  function syncBars() {
+    const root = document.documentElement;
+    const inner = $('.topbar__inner', topbar);
+    if (inner && inner.offsetHeight) root.style.setProperty('--topbar-h', inner.offsetHeight + 'px');
+    const bar = $('#daybar');
+    if (bar && bar.offsetHeight) root.style.setProperty('--daybar-h', bar.offsetHeight + 'px');
+  }
   function lockScroll(on) {
     const locked = document.body.classList.contains('is-locked');
     if (on) {
@@ -248,9 +260,10 @@
       showCarte(res.lieu);
     } else {
       if (state.place) closeFicheSilent({ noFocus: true });
-      if (res.view === 'itineraire') showJour(res.day);
+      if (res.view === 'itineraire') showJour(res.day, { smooth: !changedView });
       else if (res.view === 'pratique') showPratique(res.tab);
     }
+    syncBars();
   }
 
   /* ---------- 8. Apparitions au scroll (accueil) ---------- */
@@ -308,6 +321,13 @@
   function seg(cls, label, meta, body) {
     return '<details class="seg' + (cls ? ' seg--' + cls : '') + '"><summary><span class="seg__t">' + label + '</span>' + (meta ? '<span class="seg__c">' + meta + '</span>' : '') + '</summary><div class="seg__body">' + body + '</div></details>';
   }
+  // Étape du jour : une seule petite ligne repliable, sous le titre du jour.
+  function etapeLineHTML(e) {
+    return '<details class="etape-line" style="--ec:' + EC[e.id] + '">' +
+      '<summary><span class="etape-line__lab">Étape ' + ROMAIN[e.id] + '</span><span class="etape-line__t">' + esc(e.titre) + '</span></summary>' +
+      '<div class="etape-line__body"><p class="etape-meta">' + esc(e.dates) + ' · ' + e.jours.length + ' jours · J' + e.jours[0] + ' à J' + e.jours[e.jours.length - 1] + '</p><p>' + esc(e.resume) + '</p></div>' +
+      '</details>';
+  }
   function jourHTML(j) {
     const p = byId[j.image];
     const e = etapeByN[j.etape];
@@ -332,10 +352,10 @@
         '<div class="jour__rail">' +
           '<span class="jour__num"><small>Jour</small>' + pad(j.n) + '</span>' +
           '<span class="jour__date">' + esc(j.date) + ' ' + esc(j.dateLong.split(' ').slice(-1)[0]) + '</span>' +
-          '<span class="jour__badge">Étape ' + ROMAIN[j.etape] + '</span>' +
         '</div>' +
         '<div class="jour__body">' +
           '<h2 class="jour__titre">' + esc(j.titre) + '</h2>' +
+          etapeLineHTML(e) +
           (p && p.image ? '<figure class="jour__fig">' + imgHTML(p, '(max-width:760px) 100vw, 780px') + '<figcaption>' + esc(p.nom) + ' — ' + creditLine(p) + '</figcaption></figure>' : '') +
           '<p class="jour__texte">' + esc(j.texte) + '</p>' +
           '<div class="jour__lieux"><span class="jour__lieux-label">Lieux du jour</span>' + j.lieux.map(id => lieuChip(id)).join('') + '</div>' +
@@ -349,24 +369,29 @@
       '</nav>';
   }
   function renderJour(n) {
-    const j = jourByN[n];
-    const e = etapeByN[j.etape];
-    const etape = '<details class="seg seg--etape" style="--ec:' + EC[e.id] + '">' +
-      '<summary><span class="seg__t">Étape ' + ROMAIN[e.id] + '</span> <span class="seg__s">' + esc(e.titre) + '</span></summary>' +
-      '<div class="seg__body"><p class="etape-meta">' + esc(e.dates) + ' · ' + e.jours.length + ' jours · J' + e.jours[0] + ' à J' + e.jours[e.jours.length - 1] + '</p><p>' + esc(e.resume) + '</p></div>' +
-      '</details>';
-    jourView.innerHTML = etape + jourHTML(j);
+    jourView.innerHTML = jourHTML(jourByN[n]);
   }
-  function centerDayChip(n) {
-    const activeChip = $('.chip--jour.is-active', dayStrip);
-    if (activeChip && dayStrip.scrollTo) {
-      const target = activeChip.offsetLeft - dayStrip.clientWidth / 2 + activeChip.offsetWidth / 2;
-      dayStrip.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
-    }
+  // Centre une puce dans sa bande, horizontalement seulement (le défilement vertical de la page ne bouge pas).
+  function centerChip(strip, chip, smooth) {
+    if (!strip || !chip) return;
+    const sr = strip.getBoundingClientRect(), cr = chip.getBoundingClientRect();
+    if (!sr.width) return;
+    const target = strip.scrollLeft + (cr.left - sr.left) - (strip.clientWidth - cr.width) / 2;
+    const left = Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, target));
+    if (strip.scrollTo) strip.scrollTo({ left: left, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    else strip.scrollLeft = left;
   }
-  function showJour(n) {
+  // Dégradé aux bords : signale qu'il reste des puces à faire défiler de ce côté.
+  function updateStripHint(strip) {
+    if (!strip) return;
+    const max = strip.scrollWidth - strip.clientWidth;
+    strip.classList.toggle('can-left', max > 2 && strip.scrollLeft > 2);
+    strip.classList.toggle('can-right', max > 2 && strip.scrollLeft < max - 2);
+  }
+  function showJour(n, opts) {
     if (!jourByN[n]) n = 1;
-    if (state.jour !== n) {
+    const changed = state.jour !== n;
+    if (changed) {
       state.jour = n;
       renderJour(n);
       jumpTo(0);
@@ -377,7 +402,9 @@
       c.classList.toggle('is-active', on);
       if (on) c.setAttribute('aria-current', 'page'); else c.removeAttribute('aria-current');
     });
-    centerDayChip(n);
+    syncBars();
+    centerChip(dayStrip, $('.chip--jour.is-active', dayStrip), changed && !(opts && opts.smooth === false));
+    updateStripHint(dayStrip);
   }
   // Puce de lieu d'un jour : ouvre la Carte sur la fiche du lieu (le jour lu est présélectionné).
   jourView.addEventListener('click', ev => {
@@ -515,11 +542,8 @@
     $$('.chip--jour', stripDays).forEach(c => c.classList.toggle('is-active', num !== 'all' && Number(c.dataset.jour) === num));
     $$('.chip--all').forEach(c => c.classList.toggle('is-active', num === 'all'));
     // Amène la pastille du jour actif au centre de la bande défilante.
-    const activeChip = num === 'all' ? null : $('.chip--jour.is-active', stripDays);
-    if (activeChip && stripDays.scrollTo) {
-      const target = activeChip.offsetLeft - stripDays.clientWidth / 2 + activeChip.offsetWidth / 2;
-      stripDays.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
-    }
+    centerChip(stripDays, num === 'all' ? null : $('.chip--jour.is-active', stripDays), true);
+    updateStripHint(stripDays);
     // La bande de l'Itinéraire signale le jour lu sur la carte.
     $$('.chip--jour', dayStrip).forEach(c => c.classList.toggle('is-read', num !== 'all' && Number(c.dataset.jour) === num));
 
@@ -925,7 +949,17 @@
   });
 
   /* ---------- 15. Démarrage ---------- */
+  dayStrip.addEventListener('scroll', () => updateStripHint(dayStrip), { passive: true });
+  stripDays.addEventListener('scroll', () => updateStripHint(stripDays), { passive: true });
+  window.addEventListener('resize', () => {
+    syncBars();
+    updateStripHint(dayStrip);
+    updateStripHint(stripDays);
+  });
+
+  /* ---------- 15. Démarrage ---------- */
   function start() {
+    syncBars();
     observeReveals();
     applyRoute();
   }

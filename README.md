@@ -27,8 +27,8 @@ Le site est découpé en **cinq vues séparées**, chacune avec sa propre adress
 
 | Vue | Adresse | Contenu |
 | --- | --- | --- |
-| **Accueil** | `#/accueil` | Photo d'ouverture (Fitz Roy au crépuscule), titre, dates, chiffres clés, texte « Le voyage » (le détail est replié dans « Le voyage en détail »), 3 cartes d'étape et la grille des 19 jours. Chaque étape et chaque jour mènent directement au jour dans l'Itinéraire. Pied de page (rappels, licences, attributions). |
-| **Itinéraire** | `#/jour/1` … `#/jour/19` | **Un seul jour à la fois** : date, titre, photo, texte, les lieux du jour (bande glissante, un clic ouvre la fiche sur la carte), puis des segments repliables : étape, au programme, douane, bonus optionnel, option, nuit · bivouac, et « Ensuite ». En bas, jour précédent / suivant ; en haut, une bande collante **J1–J19**. |
+| **Accueil** | `#/accueil` | Photo d'ouverture (Fitz Roy au crépuscule), titre, dates, chiffres clés, texte « Le voyage » (tout le texte d'introduction et le détail du voyage sont repliés dans « Le voyage en détail »), 3 cartes d'étape et la grille des 19 jours (7 par rang sur un écran de 390 px). Chaque étape et chaque jour mènent directement au jour dans l'Itinéraire. Pied de page (rappels, licences, attributions). |
+| **Itinéraire** | `#/jour/1` … `#/jour/19` | **Un seul jour à la fois** : titre, une seule petite ligne « Étape » repliable (nom, dates, résumé), photo et légende discrète, texte, les lieux du jour (bande glissante, un clic ouvre la fiche sur la carte), puis des segments repliables : au programme, douane, bonus optionnel, option, nuit · bivouac, et « Ensuite ». En bas, jour précédent / suivant ; en haut, une bande collante **J1–J19** dont le jour courant est centré, avec dégradé aux bords et amorce de la puce suivante. |
 | **Carte** | `#/carte`, `#/carte/<lieu>` | Leaflet + OpenStreetMap. 63 marqueurs répartis en 10 catégories + losange pour les bonus/options, légende cliquable (filtre par catégorie), tracé indicatif routier / traversiers / randonnées, pastilles J1–J19 et « Tout le voyage » (qui recentre la carte). Fiche détaillée au clic : panneau latéral sur ordinateur, plein écran sur mobile. `#/carte/<lieu>` ouvre directement la fiche d'un lieu. |
 | **Galerie** | `#/galerie` | 18 photos réelles en mosaïque (3 colonnes sur téléphone, toutes visibles sur un écran), visionneuse plein écran (clavier ← → Échap, glisser), légendes et crédits. |
 | **Pratique** | `#/pratique/reservations`, `/checklist`, `/bonus`, `/contacts`, `/credits` | Cinq onglets, une section à la fois : réservations, checklist cochable (mémorisée dans le navigateur), bonus optionnels et options séparés du programme, contacts et urgences cliquables, sources et crédits complets. |
@@ -74,7 +74,7 @@ patagonie-travel-guide/            (= dossier de ce projet)
 │   └── fonts/                     Fraunces et Inter (sous-ensemble latin, woff2, auto-hébergées)
 ├── vendor/
 │   └── leaflet/                   Leaflet 1.9.4 (JS, CSS, images) — aucune dépendance CDN
-├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/, nav-avant/ et nav-apres/, segment-avant/ et segment-apres/)
+├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/, nav-avant/ et nav-apres/, segment-avant/ et segment-apres/, peaufinage-avant/ et peaufinage-apres/)
 └── tools/                         scripts de construction des données (facultatifs, Python 3)
     ├── build_content.py           Wikipédia + Wikidata + photos Commons → data/lieux.js
     ├── build_trace.py             OSRM → data/trace.js
@@ -150,7 +150,7 @@ Vérifié dans un navigateur automatisé (Chromium) sur le serveur statique loca
 - 82 images chargées, 0 cassée ; aucune image générée par IA ;
 - absence de débordement horizontal sur mobile (390 px).
 
-Contrôle visuel : captures dans [`captures/`](captures/) (accueil, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation, `segment-avant/` et `segment-apres/` pour le découpage en vues).
+Contrôle visuel : captures dans [`captures/`](captures/) (accueil, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation, `segment-avant/` et `segment-apres/` pour le découpage en vues, `peaufinage-avant/` et `peaufinage-apres/` pour la passe de finition).
 
 ### Passe de finition mobile (23 décembre 2026)
 
@@ -198,6 +198,20 @@ Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et e
 - **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 1440, 63 marqueurs, 19 jours, 3 étapes, 33 articles Wikipédia, 18 photos de galerie, visionneuse (clavier, glisser), checklist conservée après rechargement, fiche ouverte depuis la carte et par URL directe, retour du téléphone, 19 jours et 3 étapes cliquables depuis l'Accueil.
 
 Non vérifié pour cette passe : vrai téléphone Android, Safari/iOS (bouton retour et défilement), lecteur d'écran réel, performances réseau réelles.
+
+### Passe de finition (23 décembre 2026)
+
+Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et en **1440 × 900** ; captures dans `captures/peaufinage-avant/` et `captures/peaufinage-apres/`.
+
+- **Titre jamais caché sous les barres** : chaque vue commence sous la barre du haut (marge égale à sa hauteur réelle, mesurée en JS dans `--topbar-h` et `--daybar-h`), la barre est pleine sur les vues (plus de translucidité qui laissait voir le titre coupé), la bande J1–J19 se cale sous la barre (`top: calc(var(--topbar-h) + safe-area)`), `scroll-padding-top` et `scroll-margin-top` tiennent compte des deux barres, et la page revient en haut à chaque changement de vue ou de jour (`history.scrollRestoration = 'manual'`). Avant, le titre de l'Itinéraire commençait à 14 px du haut, donc derrière la barre de 60 px.
+- **Entête d'un jour simplifié** : l'étape n'apparaît plus qu'une fois, en petite ligne repliable sous le titre (« Étape I · nom » ; dates, nombre de jours et résumé au dépliage). Le gros bloc « ÉTAPE I » au-dessus du jour et la pastille « Étape I » redondante sont retirés. Le paragraphe d'introduction de l'Itinéraire est replié dans « Le voyage en détail » sur l'Accueil.
+- **Bande J1–J19 lisible et défilante** : puces de 46 px, la 7e puce est coupée par le bord droit (amorce visible), dégradé aux bords gauche/droit selon ce qu'il reste à faire défiler (classes `can-left` / `can-right` mises à jour au défilement et au redimensionnement), jour courant recentré horizontalement (sans toucher au défilement vertical). Même dégradé sur la bande de la carte.
+- **Accueil compacté** : texte d'introduction replié dans « Le voyage en détail », titre de section plus sobre, marges resserrées, cartes d'étape et grille des 19 jours plus denses (7 / 7 / 5 sur 390 px).
+- **Finition générale** : légendes photo plus discrètes (10,5 px, interligne 1,4, lien conservé), espacements verticaux resserrés dans le jour, la fiche et les onglets, la bande « Lieux du jour » ne s'accroche plus au premier lieu (le libellé « Lieux du jour » reste visible), titre de la Galerie passé en clair sur fond sombre.
+- **Hauteurs mesurées (390 × 844, 1 écran = 844 px)** : Accueil 1 355 px = 1,61 écran (avant 1 649 px = 1,95), Jour 1 1 042 px = 1,23 (avant 1 140 px = 1,35), Jour 12 1 541 px = 1,83 (avant 1 688 px = 2,00). À 360 × 740 : Accueil 1 461 px = 1,97 écran (avant 1 779 px = 2,40), Jour 1 1 023 px = 1,38, Jour 12 1 616 px = 2,18. Les vues Carte (957 px), Galerie (939 px) et Pratique (1 278 à 1 642 px) gagnent la hauteur de la barre du haut, qui ne recouvre plus leur entête.
+- **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 1440 ; 63 marqueurs, 19 jours, 3 étapes, 18 photos de galerie ; titre visible au chargement direct de `#/jour/1` et `#/jour/12`, après un clic depuis l'Accueil ou la Carte, et au retour du téléphone ; bande centrée sur J1, J12 et J19 ; marqueur → fiche → retour ; menu → Galerie → visionneuse (clavier) ; onglets de la Pratique et checklist conservée après rechargement.
+
+Non vérifié pour cette passe : vrai téléphone Android (le rendu et le défilement horizontale de la bande y sont à confirmer), Safari/iOS, lecteur d'écran réel.
 
 ## Limites connues et reste à faire
 
