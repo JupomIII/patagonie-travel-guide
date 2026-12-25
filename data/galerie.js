@@ -1,11 +1,43 @@
-/* Galerie photographique : liste ordonnée d'identifiants de lieux (data/lieux.js).
-   Légendes et crédits sont repris de chaque lieu. */
+/* Galerie photographique : identifiants de lieux (data/lieux.js).
+   "id" = photo principale du lieu ; "id#k" = k-ieme photo supplementaire de data/photos.js.
+   Légendes et crédits sont repris de chaque photo. */
 window.GALERIE = [
-  "laguna-de-los-tres", "perito-moreno-glacier", "mirador-cuernos", "capillas-marmol",
-  "laguna-azul", "volcan-osorno", "petrohue", "mirador-las-torres",
-  "isla-magdalena", "cueva-milodon", "fuerte-bulnes", "piedra-parada",
-  "conguillio", "laguna-torre", "mirador-lago-toro", "punta-arenas",
-  "puerto-natales", "salto-grande"
+  "laguna-de-los-tres",
+  "perito-moreno-glacier",
+  "mirador-cuernos",
+  "capillas-marmol",
+  "laguna-azul",
+  "volcan-osorno",
+  "petrohue",
+  "mirador-las-torres",
+  "isla-magdalena",
+  "cueva-milodon",
+  "fuerte-bulnes",
+  "piedra-parada",
+  "conguillio",
+  "laguna-torre",
+  "mirador-lago-toro",
+  "punta-arenas",
+  "puerto-natales",
+  "salto-grande",
+  "santiago#1",
+  "parc-torres-del-paine#1",
+  "cendyr-imperial#1",
+  "pucon#1",
+  "termas-geometricas#1",
+  "llanquihue#1",
+  "caleta-la-arena#1",
+  "caleta-puelche#1",
+  "cochamo#1",
+  "paso-samore#1",
+  "sept-lacs#1",
+  "correntoso#1",
+  "bariloche#1",
+  "el-bolson#1",
+  "tecka#1",
+  "perito-moreno-ville#1",
+  "los-antiguos#1",
+  "frontiere-chile-chico#1"
 ];
 
 /* Photo d'ouverture (Wikimedia Commons). */

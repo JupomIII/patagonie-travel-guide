@@ -44,6 +44,7 @@
   const TRACE = window.TRACE || [];
   const PRATIQUE = window.PRATIQUE || {};
   const GALERIE = window.GALERIE || [];
+  const PHOTOS = window.PHOTOS || { lieux: {}, jours: {} };
   const HERO = window.HERO || null;
   const byId = {};
   LIEUX.forEach(p => { byId[p.id] = p; });
@@ -107,6 +108,23 @@
   function creditLine(p) {
     const c = p.credit || {};
     return 'Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">' + esc(c.auteur || 'Wikimedia Commons') + '</a> · ' + esc(c.licence || '') + ' · Wikimedia Commons';
+  }
+  // Photo supplementaire (data/photos.js) : mêmes formats WebP 800 / 1600 px, chargée en différé.
+  function photoHTML(ph, sizes) {
+    const alt = esc(ph.legende || 'Photo du voyage');
+    return '<img src="assets/img/' + ph.fichierS + '" srcset="assets/img/' + ph.fichierS + ' 800w, assets/img/' + ph.fichier + ' 1600w" sizes="' + sizes + '" alt="' + alt + '" loading="lazy" decoding="async">';
+  }
+  function extraFigures(list, cls, sizes) {
+    return '<div class="' + cls + '">' + list.map(ph =>
+      '<figure class="' + cls + '__item">' + photoHTML(ph, sizes) +
+      '<figcaption>' + creditLine(ph) + '</figcaption></figure>'
+    ).join('') + '</div>';
+  }
+  function jourPhotos(n) {
+    return (PHOTOS.jours && PHOTOS.jours[n]) || [];
+  }
+  function lieuPhotos(id) {
+    return (PHOTOS.lieux && PHOTOS.lieux[id]) || [];
   }
 
   /* ---------- 5. Vues, adresses, historique ---------- */
@@ -349,6 +367,15 @@
     if (j.option) segs += block('option', 'Option « si souhaité »', '<p>' + esc(j.option) + '</p>');
     if (j.bivouac) segs += block('bivouac', 'Nuit · bivouac', '<p>' + esc(j.bivouac) + '</p>');
 
+    // Photos en plus du jour : une petite rangée sous la photo principale, crédits sous chaque image.
+    const ex = jourPhotos(j.n);
+    const gal = ex.length ? extraFigures(ex, 'jour__gal', '(max-width:760px) 46vw, 380px') : '';
+    // Flèches du bas : seuls changements de jour depuis le contenu (avec le sélecteur du haut).
+    const nav = '<nav class="journav" aria-label="Changer de jour">' +
+      (j.n > 1 ? '<button type="button" class="journav__btn" data-goto="' + (j.n - 1) + '" aria-label="Jour précédent : Jour ' + (j.n - 1) + '"><span class="journav__dir" aria-hidden="true">←</span><span class="journav__txt"><small>Jour précédent</small><b>Jour ' + (j.n - 1) + '</b></span></button>' : '') +
+      (j.n < JOURS.length ? '<button type="button" class="journav__btn journav__btn--next" data-goto="' + (j.n + 1) + '" aria-label="Jour suivant : Jour ' + (j.n + 1) + '"><span class="journav__txt"><small>Jour suivant</small><b>Jour ' + (j.n + 1) + '</b></span><span class="journav__dir" aria-hidden="true">→</span></button>' : '') +
+      '</nav>';
+
     return '<article class="jour" id="jour-' + j.n + '" data-jour="' + j.n + '" style="--ec:' + EC[j.etape] + '">' +
         '<div class="jour__rail">' +
           '<span class="jour__num"><small>Jour</small>' + pad(j.n) + '</span>' +
@@ -358,10 +385,12 @@
           '<h2 class="jour__titre">' + esc(j.titre) + '</h2>' +
           etapeLineHTML(e) +
           (p && p.image ? '<figure class="jour__fig">' + imgHTML(p, '(max-width:760px) 100vw, 780px') + '<figcaption>' + esc(p.nom) + ' — ' + creditLine(p) + '</figcaption></figure>' : '') +
+          gal +
           '<p class="jour__texte">' + esc(j.texte) + '</p>' +
           '<div class="jour__lieux"><span class="jour__lieux-label">Lieux du jour</span>' + j.lieux.map(id => lieuChip(id)).join('') + '</div>' +
           '<div class="jour__segs">' + segs + '</div>' +
           next +
+          nav +
         '</div>' +
       '</article>';
   }
@@ -479,7 +508,10 @@
     if (t) pickJour(Number(t.dataset.jour));
   });
   // Puce de lieu d'un jour : ouvre la Carte sur la fiche du lieu (le jour lu est présélectionné).
+  // Flèches du bas : jour précédent / jour suivant.
   jourView.addEventListener('click', ev => {
+    const arrow = ev.target.closest('.journav__btn[data-goto]');
+    if (arrow) { pickJour(Number(arrow.dataset.goto)); return; }
     const chip = ev.target.closest('.pchip[data-lieu]');
     if (!chip) return;
     state.day = state.jour || 'all';
@@ -703,11 +735,8 @@
     if (p.bonus) catBits.push('<span class="fiche__cat-bonus">Bonus optionnel</span>');
     if (p.option) catBits.push('<span class="fiche__cat-bonus">Option « si souhaité »</span>');
     const c = p.credit || {};
-    // Seul chemin vers un jour depuis la fiche : les puces ci-dessous, tout de suite après les faits.
-    const jours = p.jours.map(n => {
-      const j = jourByN[n];
-      return '<a class="jchip" href="#/jour/' + n + '" style="--ec:' + EC[j.etape] + '"><b>J' + n + '</b> ' + esc(j.titre) + '</a>';
-    }).join('');
+    // Aucun lien vers un jour depuis la fiche : photos en plus du lieu, puis le résumé.
+    const exPhotos = lieuPhotos(p.id);
     const srcNote = coordSourceNote(p);
     const faits = (p.faits || []);
     const hasWiki = !!p.wiki;
@@ -727,9 +756,8 @@
           '<dt>Région</dt><dd>' + esc(p.region) + '</dd>' +
           '<dt>Pays</dt><dd>' + esc(p.pays) + '</dd>' +
         '</dl>' +
-        '<h4 class="fiche__h">Dans l\'itinéraire</h4>' +
-        '<div class="fiche__jours">' + jours + '</div>' +
         '<p class="fiche__resume">' + esc(p.resume) + '</p>' +
+        (exPhotos.length ? extraFigures(exPhotos, 'fiche__gal', '(max-width:900px) 44vw, 190px') : '') +
         (faits.length ? seg('faits', 'Particularités', '', '<ul class="fiche__list">' + faits.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') : '') +
         seg('wiki', 'Wikipédia', '', wikiInner(p)) +
         '<p class="fiche__foot">Photo : <a href="' + esc(c.page) + '" target="_blank" rel="noopener">Wikimedia Commons</a> — ' + esc(c.auteur || '') + ', ' + esc(c.licence || '') + '.' + (srcNote ? ' ' + esc(srcNote) : '') + '</p>' +
@@ -787,7 +815,16 @@
 
   /* ---------- 13. Galerie + visionneuse ---------- */
   const PATTERN = ['big', 'tall', '', 'wide', '', 'tall', '', 'wide', 'tall', 'big', '', '', 'wide', 'tall', '', 'big', '', 'tall'];
-  const galItems = GALERIE.map(id => byId[id]).filter(Boolean);
+  // Une entrée "id" = photo principale du lieu ; "id#k" = k-ième photo supplémentaire (data/photos.js).
+  const galItems = GALERIE.map(key => {
+    const parts = String(key).split('#');
+    const p = byId[parts[0]];
+    if (!p) return null;
+    if (!parts[1]) return p;
+    const ph = lieuPhotos(p.id)[Number(parts[1]) - 1];
+    if (!ph) return null;
+    return { nom: p.nom, soustitre: ph.legende || p.soustitre, credit: ph.credit, image: { fichier: ph.fichier, fichierS: ph.fichierS } };
+  }).filter(Boolean);
   $('#mosaic').innerHTML = galItems.map((p, i) =>
     '<button type="button" class="mosaic__item ' + (PATTERN[i % PATTERN.length] || '') + '" data-gal="' + i + '" aria-label="Agrandir la photo : ' + esc(p.nom) + '">' +
       '<img src="assets/img/' + p.image.fichierS + '" srcset="assets/img/' + p.image.fichierS + ' 800w, assets/img/' + p.image.fichier + ' 1600w" sizes="(max-width:760px) 33vw, 25vw" alt="' + esc(p.nom + ' — ' + (p.soustitre || '')) + '" loading="lazy" decoding="async">' +
@@ -948,14 +985,21 @@
     // Sources et crédits
     const withWiki = LIEUX.filter(p => p.wiki);
     const withImg = LIEUX.filter(p => p.credit);
+    // Toutes les photos (principales, supplémentaires des lieux, photos des jours), sans doublon de fichier.
+    const allCredits = [];
+    const seenCr = {};
+    const addCr = (label, cr) => { const k = cr && (cr.page || cr.fichier); if (!k || seenCr[k]) return; seenCr[k] = 1; allCredits.push({ label: label, credit: cr }); };
+    if (HERO) addCr(HERO.legende, HERO.credit);
+    withImg.forEach(p => addCr(p.nom, p.credit));
+    LIEUX.forEach(p => lieuPhotos(p.id).forEach(ph => addCr(p.nom + (ph.legende && ph.legende !== p.nom ? ' — ' + ph.legende : ''), ph.credit)));
+    JOURS.forEach(j => jourPhotos(j.n).forEach(ph => addCr('Jour ' + j.n + (ph.legende ? ' — ' + ph.legende : ''), ph.credit)));
     const credits = '<section class="pratique__block ptab" id="pratique-credits" data-tab="credits" aria-label="Sources et crédits" hidden><h2 class="sub">D\'où viennent les textes, les photos et la carte</h2><div class="credits">' +
       '<p><b>Roadbook.</b> Toutes les dates, étapes, distances, horaires, prix, coordonnées GPS, bivouacs et contacts viennent du roadbook « Patagonie en truck camper » de Martin Pomerleau (courriel du 21 décembre 2026). Les descriptions éditoriales les reprennent sans les modifier. Les bonus optionnels et options sont signalés par un losange pointillé et la mention « Bonus optionnel » ou « Option ».</p>' +
       '<p><b>Wikipédia &amp; Wikidata.</b> ' + withWiki.length + ' lieux sont associés à un article Wikipédia (francophone en priorité, hispanophone sinon) dont les coordonnées ont été vérifiées par l\'API pour le même lieu. Les extraits sont repris sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>, avec un lien vers l\'article original dans chaque fiche. Wikidata fournit l\'identification des entités (QID) et quelques coordonnées manquantes.</p>' +
-      '<p><b>Photos.</b> Toutes les photos sont des photographies réelles sous licence libre provenant de Wikimedia Commons, retéléchargées et converties en WebP dans <code>assets/img/</code>. Aucune image n\'est générée par IA. Chaque photo est créditée (auteur, licence, page Commons) dans sa fiche, dans la galerie et ci-dessous.</p>' +
+      '<p><b>Photos.</b> Toutes les photos sont des photographies réelles sous licence libre provenant de Wikimedia Commons, retéléchargées et converties en WebP dans <code>assets/img/</code>. Aucune image n\'est générée par IA. Chaque photo est créditée (auteur, licence, page Commons) sous la photo principale du jour, dans la rangée de photos du jour, dans sa fiche lieu, dans la galerie et ci-dessous.</p>' +
       '<p><b>Carte.</b> Leaflet 1.9.4 (vendorisé). Fond : OpenStreetMap (© OpenStreetMap contributors, ODbL). Le tracé routier indicatif a été calculé une fois avec OSRM à partir des points réels du roadbook, puis figé dans <code>data/trace.js</code> ; traversiers et randonnées sont figurés en pointillés.</p>' +
-      '<details><summary>Crédits photo (' + (withImg.length + (HERO ? 1 : 0)) + ')</summary><ul>' +
-      (HERO ? '<li><b>' + esc(HERO.legende) + '</b> — ' + esc(HERO.credit.auteur) + ', ' + esc(HERO.credit.licence) + ' · <a href="' + esc(HERO.credit.page) + '" target="_blank" rel="noopener">Commons</a></li>' : '') +
-      withImg.map(p => '<li><b>' + esc(p.nom) + '</b> — ' + esc(p.credit.auteur) + ', ' + esc(p.credit.licence) + ' · <a href="' + esc(p.credit.page) + '" target="_blank" rel="noopener">Commons</a></li>').join('') +
+      '<details><summary>Crédits photo (' + allCredits.length + ')</summary><ul>' +
+      allCredits.map(o => '<li><b>' + esc(o.label) + '</b> — ' + esc(o.credit.auteur) + ', ' + esc(o.credit.licence) + ' · <a href="' + esc(o.credit.page) + '" target="_blank" rel="noopener">Commons</a></li>').join('') +
       '</ul></details>' +
       '<details><summary>Articles Wikipédia utilisés (' + withWiki.length + ')</summary><ul>' +
       withWiki.map(p => '<li><b>' + esc(p.nom) + '</b> — « ' + esc(p.wiki.titre) + ' », Wikipédia ' + (p.wiki.langue === 'fr' ? 'francophone' : 'hispanophone') + ' · <a href="' + esc(p.wiki.url) + '" target="_blank" rel="noopener">article</a></li>').join('') +

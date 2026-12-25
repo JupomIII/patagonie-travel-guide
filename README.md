@@ -28,9 +28,9 @@ Le site est découpé en **cinq vues séparées**, chacune avec sa propre adress
 | Vue | Adresse | Contenu |
 | --- | --- | --- |
 | **Accueil** | `#/accueil` | Photo d'ouverture (Fitz Roy au crépuscule), titre, dates, chiffres clés, texte « Le voyage » (tout le texte d'introduction et le détail du voyage sont repliés dans « Le voyage en détail »), et 3 cartes d'étape. Chaque carte d'étape est le seul lien vers l'Itinéraire : elle ouvre le premier jour de l'étape. Pied de page (rappels, licences, attributions). |
-| **Itinéraire** | `#/jour/1` … `#/jour/19` | **Un seul jour à la fois** : titre, une seule petite ligne « Étape » repliable (nom, dates, résumé), photo et légende discrète, texte, les lieux du jour (un clic ouvre la fiche sur la carte), puis les blocs toujours lisibles : au programme, douane, bonus optionnel, option, nuit · bivouac, et « Ensuite ». Un seul changement de jour : un bouton collant en haut qui affiche le jour lu (**Jour 12 · 4 janv. · Étape III**) et ouvre le sélecteur des 19 jours, groupés par étape, tous visibles d'un coup (numéro, date, lieu), sans défilement horizontal. |
+| **Itinéraire** | `#/jour/1` … `#/jour/19` | **Un seul jour à la fois** : titre, une seule petite ligne « Étape » repliable (nom, dates, résumé), photo principale avec sa légende, puis **deux photos en plus** en petite rangée (chacune créditée), texte, les lieux du jour (un clic ouvre la fiche sur la carte), puis les blocs toujours lisibles : au programme, douane, bonus optionnel, option, nuit · bivouac, « Ensuite », et **deux flèches en bas** (jour précédent / jour suivant ; absentes à J1 et J19). Deux façons de changer de jour : le bouton collant en haut, qui affiche le jour lu (**Jour 12 · 4 janv. · Étape III**) et ouvre le sélecteur des 19 jours (groupés par étape, tous visibles d'un coup), et les flèches du bas. |
 | **Carte** | `#/carte`, `#/carte/<lieu>` | Leaflet + OpenStreetMap. 63 marqueurs répartis en 10 catégories + losange pour les bonus/options, légende de lecture (couleur et pictogramme de chaque catégorie, repliable sur téléphone, sans filtre), tracé indicatif routier / traversiers / randonnées, pastilles J1–J19 et « Tout le voyage » (qui recentre la carte). Fiche détaillée au clic : panneau latéral sur ordinateur, plein écran sur mobile. `#/carte/<lieu>` ouvre directement la fiche d'un lieu. |
-| **Galerie** | `#/galerie` | 18 photos réelles en mosaïque (3 colonnes sur téléphone, toutes visibles sur un écran), visionneuse plein écran (clavier ← → Échap, glisser), légendes et crédits. |
+| **Galerie** | `#/galerie` | 36 photos réelles en mosaïque (3 colonnes sur téléphone), visionneuse plein écran (clavier ← → Échap, glisser), légendes et crédits. |
 | **Pratique** | `#/pratique/reservations`, `/checklist`, `/bonus`, `/contacts`, `/credits` | Cinq onglets, une section courte à la fois (1 à 2 écrans), sans double titre : réservations, checklist cochable (mémorisée dans le navigateur), bonus optionnels et options séparés du programme, contacts et urgences cliquables, sources et crédits complets. |
 
 ### Navigation
@@ -38,9 +38,9 @@ Le site est découpé en **cinq vues séparées**, chacune avec sa propre adress
 - **Barre supérieure, toujours visible** : le nom du site (retour à l'accueil), puis **Itinéraire**, **Carte**, **Galerie**, **Pratique** (sur téléphone : **Carte**, puis **Menu** avec Itinéraire, Galerie, Pratique).
 - **Un geste vers la carte** depuis n'importe quelle vue : le bouton **Carte** de la barre (téléphone) ou le lien Carte (ordinateur).
 - **Accueil** : un seul bouton, « Lire l'itinéraire » (jour 1) ; les cartes d'étape ouvrent le premier jour de l'étape. La carte reste à un geste, par le bouton **Carte** de la barre.
-- **Itinéraire** : le bouton collant du jour (numéro, date, étape) est le seul changement de jour (pas de boutons précédent / suivant) ; il ouvre le sélecteur des 19 jours, groupés par les 3 étapes ; chaque jour a son adresse (`#/jour/12`).
+- **Itinéraire** : deux façons de changer de jour, et rien d'autre dans le contenu : le bouton collant du jour (numéro, date, étape) ouvre le sélecteur des 19 jours, groupés par les 3 étapes ; en bas de chaque jour, une flèche **Jour précédent** et une flèche **Jour suivant** (J1 n'a pas de flèche précédente, J19 n'a pas de flèche suivante). Chaque jour a son adresse (`#/jour/12`).
 - **Carte** : la bande **Tout le voyage / J1…J19** choisit le jour ; un marqueur ouvre sa fiche (`#/carte/<lieu>`).
-- **Fiche** : la croix ou Échap referme et rend la carte ; les puces **« Dans l'itinéraire »** (juste sous les coordonnées) mènent au jour ; « Particularités » et « Wikipédia » sont repliables.
+- **Fiche** : la croix ou Échap referme et rend la carte ; aucun lien vers un jour (plus de puce « Dans l'itinéraire ») ; photos en plus du lieu sous le résumé ; « Particularités » et « Wikipédia » sont repliables.
 - **Retour du téléphone** : chaque navigation crée une entrée d'historique (vues, jours, fiches, menu, sélecteur de jour) ; le bouton retour referme la fiche, le menu ou le sélecteur, ou revient à la vue précédente.
 - **Anciennes ancres** : `#accueil`, `#carte`, `#itineraire`, `#galerie`, `#pratique`, `#jour-12`, `#etape-2`, `#checklist`, `#/pratique/bonus`… restent valables pour les liens déjà partagés.
 
@@ -49,7 +49,6 @@ Le site est découpé en **cinq vues séparées**, chacune avec sa propre adress
 - Pastille **J1…J19** (ou « Tout le voyage ») → la carte zoome sur les lieux du jour, les autres marqueurs et tronçons s'estompent ; le bouton des jours de l'Itinéraire indique le jour lu.
 - **Marqueur** → la fiche s'ouvre, la carte se centre sur le lieu (décalée pour laisser la place au panneau sur ordinateur), la pastille du jour est mise en évidence.
 - **Puce de lieu** dans un jour, ou lien « Voir sur la carte » d'un bonus ou d'une option → la vue Carte s'ouvre, le jour est sélectionné et la fiche s'ouvre (le retour ramène au jour ou à l'onglet Pratique).
-- **Puce de jour** dans la fiche → ouvre ce jour dans l'Itinéraire.
 - Le jour lu dans l'Itinéraire est présélectionné sur la carte.
 
 ## Arborescence
@@ -68,20 +67,23 @@ patagonie-travel-guide/            (= dossier de ce projet)
 │   ├── lieux.js                   63 lieux (coordonnées, catégories, jours, textes, wiki, photo + crédit)
 │   ├── trace.js                   tracé indicatif de l'itinéraire (tronçons route / bateau / marche)
 │   ├── pratique.js                réservations, checklist, bonus, options, contacts
-│   └── galerie.js                 sélection de photos de la galerie + photo d'ouverture
+│   ├── photos.js                  photos en plus (Wikimedia Commons) : par lieu et par jour, avec crédits
+│   └── galerie.js                 sélection de photos de la galerie (id ou id#k) + photo d'ouverture
 ├── assets/
-│   ├── img/                       126 images WebP (fiches en 1600 px et 800 px + photo d'ouverture)
+│   ├── img/                       266 images WebP (fiches, photos en plus et ouverture, en 1600 px et 800 px)
 │   └── fonts/                     Fraunces et Inter (sous-ensemble latin, woff2, auto-hébergées)
 ├── vendor/
 │   └── leaflet/                   Leaflet 1.9.4 (JS, CSS, images) — aucune dépendance CDN
-├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/, nav-avant/ et nav-apres/, segment-avant/ et segment-apres/, peaufinage-avant/ et peaufinage-apres/)
+├── captures/                      captures d'écran de contrôle (ordinateur 1440 px, mobile 390 px ; avant/ et apres/, nav-avant/ et nav-apres/, segment-avant/ et segment-apres/, peaufinage-avant/ et peaufinage-apres/, jours-selecteur-avant/ et jours-selecteur-apres/, jours-photos-avant/ et jours-photos-apres/)
 └── tools/                         scripts de construction des données (facultatifs, Python 3)
     ├── build_content.py           Wikipédia + Wikidata + photos Commons → data/lieux.js
+    ├── build_photos.py            photos en plus (Commons) → assets/img/, data/photos.js, data/galerie.js
+    ├── photos_denylist.txt        fichiers Commons écartés à la main (non pertinents)
     ├── build_trace.py             OSRM → data/trace.js
     └── lieux_src_1.json, _2.json, _3.json   source éditoriale des lieux (un fichier par étape)
 ```
 
-Poids total : ~27 Mo, dont ~19 Mo d'images (chargées en différé, `srcset` 800/1600 px).
+Poids total : ~36 Mo, dont ~35 Mo d'images (266 fichiers WebP, chargées en différé, `srcset` 800/1600 px). Une page de jour charge la photo principale et ses deux photos en plus (environ 0,5 à 0,9 Mo sur téléphone).
 
 ## Mettre à jour le voyage
 
@@ -96,7 +98,8 @@ Tout le contenu du voyage est dans `data/*.js`, sous forme d'objets JavaScript c
   - `jours` : numéros de jours (1 à 19) où le lieu apparaît dans l'itinéraire.
   - `bonus: true` ou `option: true` : affiche le losange pointillé et la mention correspondante.
   - `coordSrc` : signale une coordonnée absente du roadbook (OpenStreetMap, Wikidata ou Wikipédia).
-- **Changer la sélection de la galerie** → `data/galerie.js` (liste d'identifiants de lieux).
+- **Changer la sélection de la galerie** → `data/galerie.js` (identifiants de lieux : `"id"` = photo principale, `"id#k"` = k-ième photo en plus dans `data/photos.js`).
+- **Changer les photos en plus** → `data/photos.js` (`window.PHOTOS.lieux` par identifiant de lieu, `window.PHOTOS.jours` par numéro de jour ; chaque photo porte `fichier`, `fichierS`, `legende` et `credit`).
 - **Changer un lieu de jour** : mettre à jour `jours[].lieux` dans `data/jours.js` **et** `jours` du lieu dans `data/lieux.js`.
 
 Après modification, recharger la page (Ctrl+F5 pour vider le cache).
@@ -118,6 +121,15 @@ Le script :
 4. télécharge la photo, la convertit en WebP (1600 px qualité 74 et 800 px qualité 70) et enregistre auteur, licence, page source ;
 5. écrit `data/lieux.js`.
 
+### Ajouter des photos en plus (lieux, jours, galerie)
+
+```bash
+/tmp/venv/bin/python tools/build_photos.py              # tous les lieux (réseau requis)
+/tmp/venv/bin/python tools/build_photos.py laguna-azul  # un seul lieu
+```
+
+Le script cherche sur Wikimedia Commons des photos géolocalisées autour de chaque lieu (puis par recherche texte), écarte les images non pertinentes (liste `tools/photos_denylist.txt` + filtres : satellites, logos, cartes, fichiers déjà utilisés…), garde auteur, licence et page du fichier, télécharge et convertit en WebP (1600 px qualité 74 et 800 px qualité 70 ; les fichiers `-2` / `-3` ajoutés ont ensuite été réencodés à qualité 62 / 56 pour limiter le poids). Il écrit `data/photos.js` (1 photo en plus par lieu, 2 pour les lieux qui reviennent sur plusieurs jours ; 2 photos en plus par jour, prises parmi les photos des lieux du jour) et complète la galerie à 36 photos.
+
 ```bash
 /tmp/venv/bin/python tools/build_trace.py   # recalcule data/trace.js via OSRM (réseau requis)
 ```
@@ -129,7 +141,7 @@ Le site n'appelle **aucun service externe** pour les textes ou les photos : tout
 - **Roadbook** : « Patagonie en truck camper », Martin Pomerleau, 21 décembre 2026 (dates, étapes, distances, horaires, prix, coordonnées, bivouacs, réservations, contacts).
 - **Wikipédia** (API `fr.wikipedia.org` et `es.wikipedia.org`) : 33 lieux associés à un article (24 francophones, 9 hispanophones). Extraits sous licence **CC BY-SA 4.0** ; chaque fiche affiche l'extrait, un lien vers l'article et l'attribution. La liste complète est dans « Pratique → Sources & crédits ».
 - **Wikidata** : identification des entités (QID) et coordonnées de 4 lieux (Cerro Ferrier, Cascada Río Paine, Phare San Isidro, El Bolsón).
-- **Wikimedia Commons** : 62 photos de fiches + la photo d'ouverture (63 crédits), sous licences libres (CC BY, CC BY-SA, domaine public…). Auteur, licence et page du fichier sont enregistrés dans `data/lieux.js` (`credit`) et affichés dans chaque fiche, dans la galerie et dans « Pratique → Sources & crédits ». Aucune image générée par IA.
+- **Wikimedia Commons** : 62 photos de fiches + 70 photos en plus dans les fiches lieu + la photo d'ouverture, soit 132 crédits photo (61 photos principales distinctes, une étant commune à deux lieux), sous licences libres (CC BY, CC BY-SA, domaine public…). Auteur, licence et page du fichier sont enregistrés dans `data/lieux.js` (`credit`), `data/photos.js` et `data/galerie.js` ; ils sont affichés sous chaque photo (jour, fiche, galerie) et dans « Pratique → Sources & crédits ». Aucune image générée par IA.
 - **OpenStreetMap** (© OpenStreetMap contributors, ODbL) : coordonnées de 11 belvédères, sentiers ou bonus absents du roadbook, et fond de carte.
 - **OSRM** (serveur de démonstration du projet OSRM) : calcul unique des tracés routiers indicatifs entre les points réels du roadbook, figés dans `data/trace.js`.
 - **Leaflet 1.9.4** (BSD-2-Clause), vendorisé dans `vendor/leaflet/`.
@@ -143,14 +155,14 @@ Vérifié dans un navigateur automatisé (Chromium) sur le serveur statique loca
 
 - aucune erreur JavaScript ni erreur console ;
 - 63 marqueurs et 26 tronçons de tracé rendus, tuiles OpenStreetMap chargées ;
-- fiches : ouverture au clic d'un marqueur, contenu (coordonnées, région, pays, jours, particularités, bloc Wikipédia, crédits), puce de jour « Dans l'itinéraire » ;
+- fiches : ouverture au clic d'un marqueur, contenu (coordonnées, région, pays, photos en plus, particularités, bloc Wikipédia, crédits), sans lien vers un jour ;
 - synchronisation dans les deux sens : pastille J1–J19 → carte + itinéraire ; marqueur → jour encadré + pastille ; puce de lieu de l'itinéraire ou bouton d'un bonus → carte + fiche ; retour à la carte à la fermeture ;
 - galerie : ouverture, navigation clavier (← → Échap), crédits ;
 - checklist : cases cochées et conservées dans `localStorage` ;
 - 82 images chargées, 0 cassée ; aucune image générée par IA ;
 - absence de débordement horizontal sur mobile (390 px).
 
-Contrôle visuel : captures dans [`captures/`](captures/) (accueil, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation, `segment-avant/` et `segment-apres/` pour le découpage en vues, `peaufinage-avant/` et `peaufinage-apres/` pour la passe de finition, `simplification-avant/` et `simplification-apres/` pour la simplification du layout, `pratique-onglets-avant/` et `pratique-onglets-apres/` pour le retour aux onglets de la Pratique, `jours-selecteur-avant/` et `jours-selecteur-apres/` pour le sélecteur de jour).
+Contrôle visuel : captures dans [`captures/`](captures/) (accueil, étapes, jour 4, carte, fiche, galerie, pratique, bonus ; mobile : accueil, jour 12, carte, carte jour 15, fiche, retour carte, galerie, visionneuse, menu ; `avant/` et `apres/` pour la passe mobile, `nav-avant/` et `nav-apres/` pour la passe navigation, `segment-avant/` et `segment-apres/` pour le découpage en vues, `peaufinage-avant/` et `peaufinage-apres/` pour la passe de finition, `simplification-avant/` et `simplification-apres/` pour la simplification du layout, `pratique-onglets-avant/` et `pratique-onglets-apres/` pour le retour aux onglets de la Pratique, `jours-selecteur-avant/` et `jours-selecteur-apres/` pour le sélecteur de jour, `jours-photos-avant/` et `jours-photos-apres/` pour les flèches du bas, les fiches sans puces de jour et les photos en plus).
 
 ### Passe de finition mobile (23 décembre 2026)
 
@@ -243,9 +255,28 @@ Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et e
 
 Non vérifié pour cette passe : vrai téléphone Android, Safari/iOS (bouton retour et défilement), lecteur d'écran réel.
 
+### Flèches de jour, fiches sans puces de jour et photos en plus (25 décembre 2026)
+
+Testée dans Chromium émulé en **390 × 844** et **360 × 740** (tactile) et en **1440 × 900** ; captures dans `captures/jours-photos-avant/` (site publié avant la passe) et `captures/jours-photos-apres/`.
+
+- **Retiré — puces de jour des fiches** : la section « Dans l'itinéraire » (pastilles-liens J12, J13, J14, J15, J16 pour le parc Torres del Paine, par exemple) est supprimée des 63 fiches lieu. Plus aucun lien vers `#/jour/N` dans une fiche ; un lieu ne mène plus à un jour.
+- **Retiré — liens d'un jour à l'autre** : le contenu d'un jour ne contient plus aucun lien vers un jour (il n'en contenait déjà aucun en dehors des puces de lieu qui ouvrent la Carte). Seuls le bouton collant et le sélecteur des 19 jours permettent de changer de jour, avec les nouvelles flèches du bas.
+- **Ajouté — flèches en bas du jour** : une flèche « Jour précédent · Jour N−1 » à gauche et une flèche « Jour suivant · Jour N+1 » à droite, sous « Ensuite », dans le style épuré du site (boutons, pas de lien `#/jour/N`). Cibles de 62 à 64 px de haut (≥ 48 px), libellés lisibles et `aria-label` complets (« Jour précédent : Jour 11 »). J1 n'a pas de flèche précédente, J19 n'a pas de flèche suivante. Un clic change de jour, met à jour l'adresse (`#/jour/13`), le bouton collant et le titre, et remonte en haut du jour ; le bouton retour du téléphone ramène au jour précédent.
+- **Ajouté — photos** : 70 nouvelles photos réelles sous licence libre (Wikimedia Commons, auteur + licence + page du fichier, aucun doublon avec l'existant), téléchargées et converties en WebP 1600 px et 800 px, chargées en différé.
+  - **Par lieu** : 1 photo en plus dans 50 fiches, 2 dans les 10 lieux qui reviennent sur plusieurs jours (Parc Torres del Paine, Cendyr Nueva Imperial, Pucón, Llanquihue, Puerto Río Tranquilo, Confluencia, El Calafate, Puente Río Serrano, Mirador Cóndor, Punta Arenas). Trois lieux n'en ont pas (Tapi Aike, déjà sans photo ; El Cerrito et Cerro Dorotea, faute de photo pertinente).
+  - **Par jour** : 2 photos en plus sous la photo principale (petite rangée de deux images avec crédit sous chacune), soit 3 photos par jour, 19 jours sur 19. Elles sont prises parmi les photos des lieux du jour.
+  - **Galerie** : 18 photos → 36 photos (18 photos en plus, une par lieu).
+  - **Comptes** : lieux 62 → 132 photos (62 principales + 70 en plus) ; jours 19 → 57 affichées (19 principales + 38 en plus, reprises des lieux) ; galerie 18 → 36 ; crédits photo 63 → 132 (photo d'ouverture comprise). Fichiers : 126 → 266 WebP, `assets/img/` de 18,7 Mo à 34,9 Mo, site complet ~36 Mo ; un jour sur téléphone charge 3 photos (environ 0,5 à 0,9 Mo).
+  - **Crédits** : crédit affiché sous chaque photo (jour et fiche), dans la légende de la galerie et dans la visionneuse ; la liste « Pratique → Crédits » compte les 132 crédits.
+- **Hauteurs mesurées (jour 12)** : total du jour 1 919 px → 1 963 px à 390 × 844, 2 017 px → 2 050 px à 360 × 740, 1 926 px → 1 950 px à 1440 × 900 (rangée de deux photos et flèches comprises). Entête collant inchangé : 119 px sur téléphone (barre du haut 60 px + jour 59 px), 128 px sur ordinateur (68 px + 60 px).
+- **Vérifié** : 0 erreur console, 0 débordement horizontal à 390, 360 et 1440 ; les 19 jours (chacun : 3 photos chargées et créditées, flèche précédente à partir de J2, flèche suivante jusqu'à J18, 0 lien vers `#/jour/N` dans le contenu) ; flèches J12 → J13 → J12, J19 → J18 ; les 63 fiches ouvrent sans lien vers un jour et sans « Dans l'itinéraire », photos en plus chargées et créditées ; fiche multi-jours du parc Torres del Paine (2 photos en plus, avant : 5 pastilles de jour) ; sélecteur de jour (19 cases, Échap rend le focus au bouton) ; carte (63 marqueurs, pastille J12 qui estompe 55 marqueurs, retour de fiche) ; galerie (36 photos chargées, visionneuse 36 / 36, Échap) ; onglets Pratique, crédits photo (132 entrées), checklist ; Accueil (3 cartes d'étape, liens `#/jour/N` autorisés uniquement là, dans l'entête/menu et le lien d'évitement).
+
+Non vérifié pour cette passe : vrai téléphone Android, Safari/iOS, lecteur d'écran réel ; pertinence de chaque photo appréciée par échantillon visuel, pas une à une sur 70.
+
 ## Limites connues et reste à faire
 
-- **Tapi Aike** (simple point de passage sur la RN40) n'a pas de photo libre pertinente sur Commons : sa fiche s'affiche sans photo.
+- **Tapi Aike** (simple point de passage sur la RN40) n'a pas de photo libre pertinente sur Commons : sa fiche s'affiche sans photo. **El Cerrito** et **Cerro Dorotea** ont leur photo principale, mais aucune photo en plus pertinente n'a été trouvée.
+- **Photos en plus** : les photos ajoutées viennent de Commons (géolocalisation autour du lieu, contrôle visuel et relecture des titres) ; quelques descriptions et titres sont en espagnol ou en anglais. Le crédit complet reste accessible sous chaque photo et dans « Pratique → Crédits ».
 - **Coordonnées hors roadbook** : 18 lieux (bonus, belvédères, sentiers, Paine Grande, refuge, parc Torres del Paine) n'ont pas de coordonnées dans le roadbook ; elles proviennent d'OpenStreetMap, de Wikidata ou de l'article Wikipédia et sont signalées dans chaque fiche (« Coordonnées absentes du roadbook… »). Le bivouac de la Y-150 est placé à la Portería Laguna Amarga, à titre indicatif.
 - **Articles Wikipédia** : 33 lieux seulement ont un article vérifié (souvent francophone, sinon hispanophone) ; les autres fiches affichent « Aucun article vérifié correspondant à ce lieu ». Aucun article n'a été attribué sans contrôle de coordonnées.
 - **Tracé** : itinéraire routier indicatif calculé par OSRM à partir des points réels ; les traversiers, la croisière et les randonnées sont des lignes droites en pointillés. Les détours bonus ne sont pas tracés sur la carte.

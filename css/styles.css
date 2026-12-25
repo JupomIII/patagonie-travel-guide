@@ -46,7 +46,7 @@
 /* 3. Base ------------------------------------------------------------------ */
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar-h) + var(--daybar-h) + var(--sat) + 14px); -webkit-text-size-adjust: 100%; }
-button, a, input, label, summary, .btn, .chip, .pchip, .jchip, .lg, .mosaic__item { touch-action: manipulation; }
+button, a, input, label, summary, .btn, .chip, .pchip, .lg, .mosaic__item { touch-action: manipulation; }
 body {
   margin: 0; background: var(--paper); color: var(--ink-2);
   font-family: var(--sans); font-size: 16.5px; line-height: 1.68; font-weight: 400;
@@ -286,6 +286,12 @@ article.jour[id] { scroll-margin-top: calc(var(--topbar-h) + var(--daybar-h) + v
 .jour__fig { margin: 0 0 16px; position: relative; }
 .jour__fig img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--paper-3); }
 .jour__fig figcaption { margin-top: 4px; font-size: 10.5px; line-height: 1.4; color: var(--ink-3); letter-spacing: 0; }
+/* Photos en plus du jour : petite rangée de deux images sous la photo principale */
+.jour__gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin: 0 0 16px; }
+.jour__gal__item { margin: 0; min-width: 0; }
+.jour__gal__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--paper-3); }
+.jour__gal__item figcaption { margin-top: 4px; font-size: 10.5px; line-height: 1.4; color: var(--ink-3); }
+.jour__gal__item figcaption a { color: inherit; }
 .jour__texte { font-size: 1.02rem; line-height: 1.66; margin-bottom: 16px; }
 .prog { list-style: none; margin: 0; padding: 0; }
 .prog li { position: relative; padding: 9px 0 9px 22px; border-top: 1px solid var(--line); font-size: .96rem; line-height: 1.5; }
@@ -306,6 +312,17 @@ article.jour[id] { scroll-margin-top: calc(var(--topbar-h) + var(--daybar-h) + v
 .jour__next b { font-family: var(--serif); font-weight: 420; font-size: 1.12rem; color: var(--ink); letter-spacing: -.01em; }
 .jour__next em { font-style: normal; color: var(--ink-3); }
 .jour__next--fin b { font-style: italic; }
+/* Flèches du bas : jour précédent / jour suivant */
+.journav { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.journav__btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 3px; background: none; color: var(--ink); text-align: left; transition: background .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease); }
+.journav__btn--next { margin-left: auto; text-align: right; }
+.journav__btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.journav__dir { font-size: 1.15rem; line-height: 1; color: var(--ec, var(--ink-3)); }
+.journav__btn:hover .journav__dir { color: var(--paper); }
+.journav__txt { display: flex; flex-direction: column; gap: 1px; }
+.journav__txt small { font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.journav__btn:hover .journav__txt small { color: rgba(246, 243, 238, .75); }
+.journav__txt b { font-family: var(--serif); font-weight: 420; font-size: 1.05rem; letter-spacing: -.01em; }
 
 /* 8. Carte + fiches -------------------------------------------------------- */
 .carte { background: var(--paper-2); padding: calc(var(--topbar-h) + var(--sat) + clamp(18px, 2.4vw, 36px)) 0 clamp(40px, 5vw, 72px); }
@@ -395,12 +412,12 @@ article.jour[id] { scroll-margin-top: calc(var(--topbar-h) + var(--daybar-h) + v
 .fiche__wiki a { display: inline-block; padding: 8px 0; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .fiche__wiki a:hover { text-decoration-color: var(--ink); }
 .fiche__wiki small { display: block; margin-top: 10px; font-size: 10.5px; line-height: 1.45; color: var(--ink-3); }
-.fiche__jours { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
-.jchip { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: none; font-size: 12.5px; font-weight: 500; color: var(--ink); text-align: left; text-decoration: none; }
-.jchip b { font-weight: 600; color: var(--ec, var(--ink)); }
-.jchip:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.jchip:hover b { color: var(--paper); }
-.fiche__facts + .fiche__h { margin-top: 4px; }
+/* Photos en plus de la fiche lieu */
+.fiche__gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin: 0 0 18px; }
+.fiche__gal__item { margin: 0; min-width: 0; }
+.fiche__gal__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--paper-3); border-radius: 2px; }
+.fiche__gal__item figcaption { margin-top: 4px; font-size: 10px; line-height: 1.4; color: var(--ink-3); }
+.fiche__gal__item figcaption a { color: inherit; }
 /* Segments repliables de la fiche (particularités, Wikipédia) */
 .fiche__body .seg { background: rgba(27, 25, 22, .035); margin: 0 0 8px; }
 .fiche__body .seg > summary { min-height: 46px; padding: 8px 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
@@ -637,6 +654,13 @@ article.jour[id] { scroll-margin-top: calc(var(--topbar-h) + var(--daybar-h) + v
   .jour__fig { margin-bottom: 10px; }
   .jour__fig img { max-height: 25dvh; }
   .jour__fig figcaption { margin-top: 3px; font-size: 10.5px; line-height: 1.38; }
+  .jour__gal { gap: 8px; margin-bottom: 10px; }
+  .jour__gal__item figcaption { margin-top: 3px; font-size: 10px; line-height: 1.36; }
+  .journav { margin-top: 14px; padding-top: 12px; gap: 8px; }
+  .journav__btn { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
+  .journav__btn--next { flex: 0 1 auto; }
+  .journav__btn:only-child { flex: 0 1 auto; }
+  .journav__txt b { font-size: 1rem; }
   .jour__texte { font-size: .98rem; line-height: 1.58; margin-bottom: 8px; }
   /* Lieux du jour : une seule ligne que l'on fait glisser (sans accroche, pour que le libellé reste visible) */
   .jour__lieux { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; gap: 5px; margin: 0 calc(-1 * var(--gutter)) 6px; padding: 2px var(--gutter) 4px; }
