@@ -213,7 +213,10 @@
     ev.preventDefault();
     navigate(a.getAttribute('href'));
   });
-  window.addEventListener('popstate', () => applyRoute());
+  window.addEventListener('popstate', () => {
+    if (!dayPanel.hidden) closeDayPanelOnly({ focus: true });
+    applyRoute();
+  });
   window.addEventListener('hashchange', () => applyRoute());
 
   // Marque le lien de la vue en cours (barre du haut, menu, onglets).
@@ -243,6 +246,7 @@
     if (location.hash !== target) history.replaceState(history.state && history.state.f ? { f: 1 } : null, '', target);
     if (!menuOverlay.hidden) closeMenuOnly();
     if (!lightbox.hidden) lbClose(true);
+    if (!dayPanel.hidden) closeDayPanelOnly({ focus: false });
 
     const changedView = state.view !== res.view;
     const changedRoute = currentRoute !== res.route;
@@ -305,8 +309,10 @@
 
   /* ---------- 10. Itinéraire : un seul jour affiché à la fois ---------- */
   const jourView = $('#jourView');
-  const dayStrip = $('#dayStrip');
-  dayStrip.innerHTML = JOURS.map(j => '<a class="chip chip--jour" href="#/jour/' + j.n + '" data-jour="' + j.n + '" data-etape="' + j.etape + '" title="' + esc(j.dateLong + ' — ' + j.titre) + '" aria-label="Jour ' + j.n + ' : ' + esc(j.titre) + '">J' + j.n + '</a>').join('');
+  const dayPick = $('#dayPick');
+  const dayPanel = $('#dayPanel');
+  const dayPanelBody = $('#dayPanelBody');
+  const dayPanelClose = $('#dayPanelClose');
 
   function lieuChip(id) {
     const p = byId[id];
@@ -379,7 +385,7 @@
     strip.classList.toggle('can-left', max > 2 && strip.scrollLeft > 2);
     strip.classList.toggle('can-right', max > 2 && strip.scrollLeft < max - 2);
   }
-  function showJour(n, opts) {
+  function showJour(n) {
     if (!jourByN[n]) n = 1;
     const changed = state.jour !== n;
     if (changed) {
@@ -388,15 +394,90 @@
       jumpTo(0);
       if (map) highlightDay(n);
     }
-    $$('.chip--jour', dayStrip).forEach(c => {
-      const on = Number(c.dataset.jour) === n;
-      c.classList.toggle('is-active', on);
-      if (on) c.setAttribute('aria-current', 'page'); else c.removeAttribute('aria-current');
-    });
+    // Le bouton collant montre en permanence le jour lu : numéro, date et étape.
+    const j = jourByN[n], e = etapeByN[j.etape];
+    $('#dayPickNum', dayPick).textContent = 'Jour ' + n;
+    $('#dayPickDate', dayPick).textContent = j.date;
+    $('#dayPickEtape', dayPick).textContent = 'Étape ' + ROMAIN[e.id];
+    dayPick.style.setProperty('--ec', EC[j.etape]);
+    dayPick.setAttribute('aria-label', 'Changer de jour — Jour ' + n + ', ' + j.date + ', étape ' + ROMAIN[e.id]);
     syncBars();
-    centerChip(dayStrip, $('.chip--jour.is-active', dayStrip), changed && !(opts && opts.smooth === false));
-    updateStripHint(dayStrip);
   }
+
+  // Sélecteur de jour : les 19 jours groupés par étape, tous visibles sans défilement.
+  // Une case = un jour (numéro, date, lieu) ; la case du jour lu est marquée.
+  function placeCourte(j) {
+    const parts = String(j.titre).split('→');
+    if (parts.length > 1) return parts[parts.length - 1].trim();
+    const bits = String(j.titre).split(' : ');
+    if (bits.length > 1) return bits[bits.length - 1].trim();
+    return j.titre;
+  }
+  dayPanelBody.innerHTML = ETAPES.map(e =>
+    '<section class="daygroup" style="--ec:' + EC[e.id] + '" aria-label="Étape ' + ROMAIN[e.id] + '">' +
+      '<h3 class="daygroup__h">Étape ' + ROMAIN[e.id] + ' <span>· ' + esc(e.dates) + '</span></h3>' +
+      '<div class="daytiles">' +
+        e.jours.map(n => {
+          const j = jourByN[n];
+          return '<button type="button" class="daytile" data-jour="' + n + '" title="' + esc(j.dateLong + ' — ' + j.titre) + '" aria-label="Jour ' + n + ', ' + esc(j.date) + ', ' + esc(j.titre) + '">' +
+            '<span class="daytile__n"><small>J</small>' + n + '</span>' +
+            '<span class="daytile__d">' + esc(j.date) + '</span>' +
+            '<span class="daytile__t">' + esc(placeCourte(j)) + '</span></button>';
+        }).join('') +
+      '</div></section>'
+  ).join('');
+
+  let panelReturnFocus = null;
+  function openDayPanel() {
+    if (!dayPanel.hidden) return;
+    panelReturnFocus = dayPick;
+    $$('.daytile', dayPanelBody).forEach(t => {
+      if (Number(t.dataset.jour) === state.jour) t.setAttribute('aria-current', 'day'); else t.removeAttribute('aria-current');
+    });
+    dayPick.setAttribute('aria-expanded', 'true');
+    dayPanel.hidden = false;
+    lockScroll(true);
+    // Une entrée d'historique pour que le bouton retour du téléphone referme le panneau.
+    history.pushState({ dp: 1 }, '', location.href);
+    const cur = $('.daytile[aria-current="day"]', dayPanelBody) || $('.daytile', dayPanelBody);
+    if (cur) cur.focus({ preventScroll: true });
+  }
+  // Referme le panneau sans toucher à l'historique (fermeture par Échap, croix, fond ou choix).
+  function closeDayPanelOnly(opts) {
+    if (dayPanel.hidden) return;
+    dayPanel.hidden = true;
+    dayPick.setAttribute('aria-expanded', 'false');
+    lockScroll(false);
+    const back = opts && opts.focus && panelReturnFocus && document.contains(panelReturnFocus) ? panelReturnFocus : null;
+    panelReturnFocus = null;
+    if (back) back.focus({ preventScroll: true });
+  }
+  // Fermeture demandée par l'utilisateur : passe par l'historique, pour que le retour suivant ne rouvre rien.
+  function closeDayPanel() {
+    if (dayPanel.hidden) return;
+    if (history.state && history.state.dp) history.back();
+    else closeDayPanelOnly({ focus: true });
+  }
+  // Choix d'un jour : l'entrée du panneau devient l'adresse du jour choisi.
+  function pickJour(n) {
+    if (!jourByN[n]) return;
+    const target = '#/jour/' + n;
+    const same = state.view === 'itineraire' && state.jour === n && location.hash === target;
+    const fromPanel = !!(history.state && history.state.dp);
+    closeDayPanelOnly({ focus: false });
+    if (fromPanel) history.replaceState(null, '', target);
+    else if (location.hash !== target) history.pushState(null, '', target);
+    applyRoute();
+    if (same) jumpTo(0);
+    dayPick.focus({ preventScroll: true });
+  }
+  dayPick.addEventListener('click', openDayPanel);
+  dayPanelClose.addEventListener('click', closeDayPanel);
+  dayPanel.addEventListener('click', ev => { if (ev.target === dayPanel) closeDayPanel(); });
+  dayPanelBody.addEventListener('click', ev => {
+    const t = ev.target.closest('.daytile');
+    if (t) pickJour(Number(t.dataset.jour));
+  });
   // Puce de lieu d'un jour : ouvre la Carte sur la fiche du lieu (le jour lu est présélectionné).
   jourView.addEventListener('click', ev => {
     const chip = ev.target.closest('.pchip[data-lieu]');
@@ -527,9 +608,6 @@
     // Amène la pastille du jour actif au centre de la bande défilante.
     centerChip(stripDays, num === 'all' ? null : $('.chip--jour.is-active', stripDays), true);
     updateStripHint(stripDays);
-    // La bande de l'Itinéraire signale le jour lu sur la carte.
-    $$('.chip--jour', dayStrip).forEach(c => c.classList.toggle('is-read', num !== 'all' && Number(c.dataset.jour) === num));
-
     const ids = num === 'all' ? null : (jourByN[num] ? jourByN[num].lieux : []);
     LIEUX.forEach(p => {
       const el = markerEl(p.id);
@@ -777,6 +855,20 @@
   }, { passive: true });
 
   document.addEventListener('keydown', ev => {
+    if (!dayPanel.hidden) {
+      if (ev.key === 'Tab') {
+        const f = [dayPanelClose].concat($$('.daytile', dayPanelBody)).filter(el => el.offsetParent !== null);
+        if (f.length) {
+          const i = f.indexOf(document.activeElement);
+          if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+          else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
+          else if (i === -1) { ev.preventDefault(); f[0].focus(); }
+        }
+        return;
+      }
+      if (ev.key === 'Escape') { ev.preventDefault(); closeDayPanel(); }
+      return;
+    }
     if (!lightbox.hidden) {
       if (ev.key === 'Tab') {
         const f = $$('button, a[href]', lightbox).filter(el => el.offsetParent !== null);
@@ -909,11 +1001,9 @@
   updateProgress();
 
   /* ---------- 15. Démarrage ---------- */
-  dayStrip.addEventListener('scroll', () => updateStripHint(dayStrip), { passive: true });
   stripDays.addEventListener('scroll', () => updateStripHint(stripDays), { passive: true });
   window.addEventListener('resize', () => {
     syncBars();
-    updateStripHint(dayStrip);
     updateStripHint(stripDays);
   });
 

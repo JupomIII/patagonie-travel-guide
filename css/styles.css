@@ -193,15 +193,49 @@ article.jour[id] { scroll-margin-top: calc(var(--topbar-h) + var(--daybar-h) + v
 
 /* 7. Itinéraire : un jour à la fois ---------------------------------------- */
 .itineraire { background: var(--paper); padding: calc(var(--topbar-h) + var(--sat) + clamp(18px, 2.4vw, 36px)) 0 clamp(40px, 5vw, 72px); }
-/* Barre collante des jours : visible pendant toute la lecture du jour, juste sous la barre du haut */
-.daybar { position: sticky; top: calc(var(--topbar-h) + var(--sat)); z-index: 900; margin: 0 calc(-1 * var(--gutter)) 6px; padding: 8px var(--gutter) 10px; background: var(--paper); }
-.daybar__strip { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 5px 18px 5px 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-sm); }
-.daybar__strip::-webkit-scrollbar { display: none; }
-.daybar .chip--jour { min-width: 46px; }
-/* Dégradé aux bords quand la bande peut encore défiler (à gauche, à droite) : amorce visible de la puce suivante */
-.daybar__strip.can-left, .strip__days.can-left { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 100%); }
-.daybar__strip.can-right, .strip__days.can-right { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
-.daybar__strip.can-left.can-right, .strip__days.can-left.can-right { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+/* Barre collante : un seul bouton qui montre le jour lu (numéro, date, étape) et ouvre le sélecteur */
+.daybar { position: sticky; top: calc(var(--topbar-h) + var(--sat)); z-index: 900; margin: 0 calc(-1 * var(--gutter)) 6px; padding: 6px var(--gutter); background: var(--paper); }
+.daypick { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; min-height: 48px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ec, var(--ink)); border-radius: 12px; box-shadow: var(--shadow-sm); text-align: left; transition: border-color .2s var(--ease), background .2s var(--ease); }
+.daypick:hover { background: var(--paper-2); }
+.daypick__now { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+.daypick__n { font-family: var(--serif); font-size: 1.08rem; font-weight: 500; line-height: 1; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.daypick__d { font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.daypick__et { margin-left: auto; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ec, var(--ink-3)); white-space: nowrap; }
+.daypick__chev { flex: none; width: 8px; height: 8px; margin-top: -3px; border-right: 1.6px solid var(--ink-2); border-bottom: 1.6px solid var(--ink-2); transform: rotate(45deg); transition: transform .2s var(--ease); }
+.daypick[aria-expanded="true"] .daypick__chev { transform: rotate(225deg); margin-top: 3px; }
+
+/* Sélecteur de jour : feuille du bas sur téléphone, panneau centré sur ordinateur */
+.daypanel { position: fixed; inset: 0; z-index: 1700; display: flex; align-items: flex-end; justify-content: center; background: rgba(22, 20, 17, .55); }
+.daypanel[hidden] { display: none; }
+.daypanel__sheet { display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: calc(100dvh - 20px - var(--sat)); padding-bottom: var(--sab); background: var(--paper); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 44px rgba(0, 0, 0, .3); }
+.daypanel__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 6px 18px; }
+.daypanel__head h2 { font-size: 1.22rem; font-weight: 420; margin: 0; }
+.daypanel__close { flex: none; width: 48px; height: 48px; border: 0; background: none; border-radius: 50%; font-size: 30px; line-height: 1; font-weight: 300; color: var(--ink-2); }
+.daypanel__close:hover { background: rgba(27, 25, 22, .07); color: var(--ink); }
+.daypanel__body { padding: 2px 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.daygroup + .daygroup { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.daygroup__h { display: flex; align-items: baseline; gap: 6px; margin: 0 0 6px; font-family: var(--sans); font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ec, var(--ink-3)); }
+.daygroup__h span { color: var(--ink-3); letter-spacing: .06em; }
+.daytiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.daytile { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 62px; padding: 7px 8px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); text-align: left; transition: border-color .2s var(--ease), background .2s var(--ease); }
+.daytile:hover { border-color: var(--ink-3); }
+.daytile__n { font-family: var(--serif); font-size: 1.1rem; font-weight: 500; line-height: 1; color: var(--ec, var(--ink)); letter-spacing: -.01em; }
+.daytile__n small { font-family: var(--sans); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; margin-right: 1px; }
+.daytile__d { font-size: 11px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.daytile__t { font-size: 10px; line-height: 1.25; color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.daytile[aria-current="day"] { background: var(--ec, var(--ink)); border-color: var(--ec, var(--ink)); }
+.daytile[aria-current="day"] .daytile__n,
+.daytile[aria-current="day"] .daytile__d,
+.daytile[aria-current="day"] .daytile__t { color: #fff; }
+.daytile[aria-current="day"] .daytile__d, .daytile[aria-current="day"] .daytile__t { opacity: .92; }
+@media (min-width: 901px) {
+  .daypanel { align-items: center; padding: 24px; }
+  .daypanel__sheet { max-height: calc(100vh - 48px); padding-bottom: 0; border-radius: 14px; box-shadow: 0 18px 60px rgba(0, 0, 0, .35); }
+}
+/* Dégradé aux bords quand la bande de la carte peut encore défiler (à gauche, à droite) : amorce visible de la puce suivante */
+.strip__days.can-left { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 100%); }
+.strip__days.can-right { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
+.strip__days.can-left.can-right { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
 
 /* Segments repliables (un jour, une fiche) */
 .jour__segs { margin: 0 0 16px; }
@@ -582,8 +616,8 @@ article.jour[id] { scroll-margin-top: calc(var(--topbar-h) + var(--daybar-h) + v
   .sechead--itin .display { font-size: 1.32rem; line-height: 1.1; }
   .sechead--itin .kicker { margin-bottom: 4px; }
   .daybar { padding: 5px var(--gutter) 6px; margin-bottom: 4px; }
-  .daybar__strip { padding: 3px 16px 3px 4px; }
-  .daybar .chip--jour { min-width: 46px; padding: 0 11px; }
+  .daypick { max-width: none; }
+  .daypanel__sheet { max-height: calc(100dvh - 12px - var(--sat)); }
   .carte { padding: calc(var(--topbar-h) + var(--sat) + 8px) 0 30px; }
   .sechead--carte { margin-bottom: 16px; }
   .sechead--carte .sechead__lead { margin-top: 10px; font-size: .95rem; line-height: 1.5; }

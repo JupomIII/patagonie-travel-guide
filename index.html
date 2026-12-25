@@ -108,7 +108,11 @@
           </header>
 
           <div class="daybar" id="daybar">
-            <div class="daybar__strip" id="dayStrip" role="group" aria-label="Choisir un jour"></div>
+            <button class="daypick" id="dayPick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="dayPanel">
+              <span class="daypick__now"><b class="daypick__n" id="dayPickNum">Jour 1</b><span class="daypick__d" id="dayPickDate"></span></span>
+              <span class="daypick__et" id="dayPickEtape"></span>
+              <span class="daypick__chev" aria-hidden="true"></span>
+            </button>
           </div>
 
           <div id="jourView"></div>
@@ -194,6 +198,17 @@
       <p class="footer__legal">Roadbook : Martin Pomerleau (21 décembre 2026). Textes Wikipédia sous licence CC BY-SA 4.0. Photos : Wikimedia Commons (voir crédits dans la section Pratique). Données cartographiques : © OpenStreetMap contributors (ODbL). Carte : Leaflet.</p>
     </div>
   </footer>
+
+  <!-- Sélecteur de jour (Itinéraire) : les 19 jours groupés par étape -->
+  <div class="daypanel" id="dayPanel" role="dialog" aria-modal="true" aria-labelledby="dayPanelTitle" hidden>
+    <div class="daypanel__sheet">
+      <div class="daypanel__head">
+        <h2 id="dayPanelTitle">Choisir un jour</h2>
+        <button class="daypanel__close" id="dayPanelClose" type="button" aria-label="Fermer">×</button>
+      </div>
+      <div class="daypanel__body" id="dayPanelBody"></div>
+    </div>
+  </div>
 
   <!-- Lightbox galerie -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo en plein écran" hidden>
